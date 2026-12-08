@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
   Search,
-  Filter,
   Download,
   ArrowUpDown,
   ChevronRight,
-  ExternalLink,
   RefreshCw,
   FolderGit2,
 } from 'lucide-react';
@@ -15,24 +13,32 @@ import { RiskBadge } from '../components/common/RiskBadge';
 
 interface ProjectExplorerProps {
   onSelectProject: (projectId: string) => void;
+  initialSearch?: string;
 }
 
-export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProject }) => {
+export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({
+  onSelectProject,
+  initialSearch = '',
+}) => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters & Pagination State
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [sector, setSector] = useState('ALL');
-  const [region, setRegion] = useState('ALL');
+  const [region] = useState('ALL');
   const [riskLevel, setRiskLevel] = useState('ALL');
   const [status, setStatus] = useState('ALL');
   const [sortBy, setSortBy] = useState('current_risk_score');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [page, setPage] = useState(1);
   const pageSize = 15;
+
+  useEffect(() => {
+    setSearch(initialSearch);
+    setPage(1);
+  }, [initialSearch]);
 
   const loadProjects = async () => {
     setLoading(true);
@@ -118,32 +124,27 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
 
   return (
     <div className="space-y-5">
-      {/* Page Title & Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h2 className="text-xl font-bold tracking-tight text-[#20352B]">
             Project Explorer
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#718276] mt-0.5">
             Monitor, filter, and drill down into sanctioned infrastructure schemes ({total} records)
           </p>
         </div>
 
-        <button
-          onClick={exportToCsv}
-          className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-850 px-3.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-teal-500 hover:text-white transition"
-        >
-          <Download className="h-4 w-4 text-teal-400" />
+        <button onClick={exportToCsv} className="btn-secondary">
+          <Download className="h-3.5 w-3.5" />
           <span>Export Filtered CSV</span>
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="rounded-xl border border-slate-800 bg-[#0F172A] p-4 space-y-3">
+      <div className="paimana-card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {/* Search Input */}
           <div className="relative lg:col-span-2">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#718276]" aria-hidden="true" />
             <input
               type="text"
               placeholder="Search by code, title, agency..."
@@ -152,18 +153,18 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-700 bg-slate-900 py-1.5 pl-9 pr-4 text-xs text-slate-200 placeholder-slate-500 focus:border-teal-500 focus:outline-none"
+              className="input-base py-1.5 pl-9 pr-4"
             />
           </div>
 
-          {/* Sector Filter */}
           <select
+            aria-label="Filter by sector"
             value={sector}
             onChange={(e) => {
               setSector(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+            className="input-base py-1.5"
           >
             <option value="ALL">All Sectors</option>
             <option value="Roads & Highways">Roads & Highways</option>
@@ -174,14 +175,14 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
             <option value="Ports & Shipping">Ports & Shipping</option>
           </select>
 
-          {/* Risk Level Filter */}
           <select
+            aria-label="Filter by risk level"
             value={riskLevel}
             onChange={(e) => {
               setRiskLevel(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+            className="input-base py-1.5"
           >
             <option value="ALL">All Risk Levels</option>
             <option value="CRITICAL">Critical Risk (75-100)</option>
@@ -190,14 +191,14 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
             <option value="LOW">Low Risk (0-29)</option>
           </select>
 
-          {/* Status Filter */}
           <select
+            aria-label="Filter by status"
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+            className="input-base py-1.5"
           >
             <option value="ALL">All Statuses</option>
             <option value="IN_PROGRESS">In Progress</option>
@@ -208,16 +209,22 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
         </div>
       </div>
 
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-[#B91C1C]">
+          {error}
+        </div>
+      )}
+
       {/* Projects Table */}
-      <div className="rounded-xl border border-slate-800 bg-[#0F172A] shadow-sm overflow-hidden">
+      <div className="paimana-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 bg-[#0B132B] text-slate-400">
+            <thead className="border-b border-[#E2E8DE] bg-[#E8EFE5] text-[#20352B]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Project Identifier</th>
                 <th className="py-3 px-4 font-semibold">Sector & Region</th>
                 <th
-                  className="py-3 px-4 font-semibold cursor-pointer hover:text-white"
+                  className="py-3 px-4 font-semibold cursor-pointer hover:text-[#236348]"
                   onClick={() => toggleSort('approved_budget')}
                 >
                   <div className="flex items-center gap-1">
@@ -226,7 +233,7 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
                   </div>
                 </th>
                 <th
-                  className="py-3 px-4 font-semibold cursor-pointer hover:text-white"
+                  className="py-3 px-4 font-semibold cursor-pointer hover:text-[#236348]"
                   onClick={() => toggleSort('current_physical_progress')}
                 >
                   <div className="flex items-center gap-1">
@@ -235,7 +242,7 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
                   </div>
                 </th>
                 <th
-                  className="py-3 px-4 font-semibold cursor-pointer hover:text-white"
+                  className="py-3 px-4 font-semibold cursor-pointer hover:text-[#236348]"
                   onClick={() => toggleSort('predicted_delay_days')}
                 >
                   <div className="flex items-center gap-1">
@@ -244,7 +251,7 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
                   </div>
                 </th>
                 <th
-                  className="py-3 px-4 font-semibold cursor-pointer hover:text-white"
+                  className="py-3 px-4 font-semibold cursor-pointer hover:text-[#236348]"
                   onClick={() => toggleSort('current_risk_score')}
                 >
                   <div className="flex items-center gap-1">
@@ -255,133 +262,125 @@ export const ProjectExplorer: React.FC<ProjectExplorerProps> = ({ onSelectProjec
                 <th className="py-3 px-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#E2E8DE]">
               {loading && projects.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
-                    <RefreshCw className="mx-auto h-6 w-6 animate-spin text-teal-400 mb-2" />
+                  <td colSpan={7} className="py-12 text-center text-[#718276]">
+                    <RefreshCw className="mx-auto h-6 w-6 animate-spin text-[#236348] mb-2" />
                     <span>Loading projects...</span>
                   </td>
                 </tr>
               ) : projects.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
-                    <FolderGit2 className="mx-auto h-8 w-8 text-slate-600 mb-2" />
-                    <span className="font-semibold text-slate-300">No projects match your filter criteria</span>
-                    <p className="text-xs text-slate-500 mt-1">Try resetting the search keyword or sector filters.</p>
+                  <td colSpan={7} className="py-12 text-center text-[#718276]">
+                    <FolderGit2 className="mx-auto h-8 w-8 text-[#AFC7AD] mb-2" />
+                    <span className="font-semibold text-[#20352B]">No projects match your filter criteria</span>
+                    <p className="text-xs text-[#718276] mt-1">Try resetting the search keyword or sector filters.</p>
                   </td>
                 </tr>
               ) : (
-                projects.map((p) => {
-                  return (
-                    <tr
-                      key={p.id}
-                      onClick={() => onSelectProject(p.id)}
-                      className="cursor-pointer hover:bg-slate-800/40 transition group"
-                    >
-                      {/* Code & Name */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-mono text-[11px] font-semibold text-teal-400">
-                          {p.project_code}
+                projects.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => onSelectProject(p.id)}
+                    className="cursor-pointer hover:bg-[#F8F8F2] transition-colors group"
+                  >
+                    <td className="py-3.5 px-4">
+                      <div className="font-mono text-[11px] font-bold text-[#236348]">
+                        {p.project_code}
+                      </div>
+                      <div className="font-semibold text-[#20352B] line-clamp-1 max-w-xs group-hover:text-[#174D3A]">
+                        {p.project_name}
+                      </div>
+                      <div className="text-[11px] text-[#718276]">{p.implementing_agency}</div>
+                    </td>
+
+                    <td className="py-3.5 px-4 text-[#20352B]">
+                      <div className="font-medium">{p.sector}</div>
+                      <div className="text-[11px] text-[#718276]">{p.region} Region</div>
+                    </td>
+
+                    <td className="py-3.5 px-4">
+                      <div className="font-mono font-semibold text-[#20352B]">
+                        ₹ {p.actual_expenditure.toLocaleString()} Cr
+                      </div>
+                      <div className="text-[11px] text-[#718276]">
+                        of ₹ {p.approved_budget.toLocaleString()} Cr ({p.current_financial_progress.toFixed(0)}%)
+                      </div>
+                    </td>
+
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-semibold text-[#20352B] w-9">
+                          {p.current_physical_progress.toFixed(0)}%
+                        </span>
+                        <div className="w-20 bg-[#E8EFE5] h-2 rounded-full overflow-hidden">
+                          <div
+                            className="bg-[#236348] h-full rounded-full transition-all"
+                            style={{ width: `${Math.min(100, p.current_physical_progress)}%` }}
+                          />
                         </div>
-                        <div className="font-medium text-slate-200 line-clamp-1 max-w-xs group-hover:text-white">
-                          {p.project_name}
+                      </div>
+                      {p.current_financial_progress > p.current_physical_progress + 15 && (
+                        <div className="text-[10px] font-medium text-[#B91C1C] mt-0.5">
+                          Burn {(p.current_financial_progress - p.current_physical_progress).toFixed(0)}% ahead
                         </div>
-                        <div className="text-[10px] text-slate-500">{p.implementing_agency}</div>
-                      </td>
+                      )}
+                    </td>
 
-                      {/* Sector & Region */}
-                      <td className="py-3.5 px-4 text-slate-300">
-                        <div>{p.sector}</div>
-                        <div className="text-[10px] text-slate-500">{p.region} Region</div>
-                      </td>
+                    <td className="py-3.5 px-4">
+                      {p.predicted_delay_days > 0 ? (
+                        <span className="font-mono font-semibold text-[#C2621A]">
+                          +{p.predicted_delay_days} days
+                        </span>
+                      ) : (
+                        <span className="text-[#236348] font-semibold">On Schedule</span>
+                      )}
+                      <div className="text-[11px] text-[#718276]">Target: {p.expected_completion_date}</div>
+                    </td>
 
-                      {/* Budget vs Expenditure */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-mono text-white">₹ {p.actual_expenditure.toLocaleString()} Cr</div>
-                        <div className="text-[10px] text-slate-400">
-                          of ₹ {p.approved_budget.toLocaleString()} Cr ({p.current_financial_progress.toFixed(0)}%)
-                        </div>
-                      </td>
+                    <td className="py-3.5 px-4">
+                      <RiskBadge level={p.current_risk_level} score={p.current_risk_score} size="sm" />
+                    </td>
 
-                      {/* Physical Progress Bar */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-semibold text-white w-9">
-                            {p.current_physical_progress.toFixed(0)}%
-                          </span>
-                          <div className="w-20 bg-slate-800 h-2 rounded-full overflow-hidden">
-                            <div
-                              className="bg-teal-500 h-full rounded-full transition-all"
-                              style={{ width: `${Math.min(100, p.current_physical_progress)}%` }}
-                            />
-                          </div>
-                        </div>
-                        {p.current_financial_progress > p.current_physical_progress + 15 && (
-                          <div className="text-[10px] text-rose-400 mt-0.5">
-                            Burn {(p.current_financial_progress - p.current_physical_progress).toFixed(0)}% ahead
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Predicted Delay */}
-                      <td className="py-3.5 px-4">
-                        {p.predicted_delay_days > 0 ? (
-                          <span className="font-mono font-semibold text-amber-400">
-                            +{p.predicted_delay_days} days
-                          </span>
-                        ) : (
-                          <span className="text-emerald-400 font-medium">On Schedule</span>
-                        )}
-                        <div className="text-[10px] text-slate-500">Target: {p.expected_completion_date}</div>
-                      </td>
-
-                      {/* Risk Score */}
-                      <td className="py-3.5 px-4">
-                        <RiskBadge level={p.current_risk_level} score={p.current_risk_score} size="sm" />
-                      </td>
-
-                      {/* Action */}
-                      <td className="py-3.5 px-4 text-right">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectProject(p.id);
-                          }}
-                          className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:border-teal-500 hover:text-white transition"
-                        >
-                          <span>Dossier</span>
-                          <ChevronRight className="h-3 w-3 text-slate-400" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
+                    <td className="py-3.5 px-4 text-right">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectProject(p.id);
+                        }}
+                        className="btn-outline px-2.5 py-1 text-[11px]"
+                      >
+                        <span>Dossier</span>
+                        <ChevronRight className="h-3 w-3 text-[#718276]" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
 
-        {/* Pagination Bar */}
-        <div className="flex items-center justify-between border-t border-slate-800 px-4 py-3 bg-[#0B132B] text-xs text-slate-400">
+        <div className="flex items-center justify-between border-t border-[#E2E8DE] px-4 py-3 bg-[#F8F8F2] text-xs text-[#718276]">
           <div>
-            Showing {(page - 1) * pageSize + 1} to {Math.min(page * pageSize, total)} of {total} schemes
+            Showing {total === 0 ? 0 : (page - 1) * pageSize + 1} to {Math.min(page * pageSize, total)} of {total} schemes
           </div>
           <div className="flex items-center gap-2">
             <button
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
-              className="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition"
+              className="btn-outline px-2.5 py-1"
             >
               Previous
             </button>
-            <span className="px-2 font-mono text-slate-200">
+            <span className="px-2 font-mono text-[#20352B] font-semibold">
               Page {page} of {Math.max(1, Math.ceil(total / pageSize))}
             </span>
             <button
               disabled={page * pageSize >= total}
               onClick={() => setPage(page + 1)}
-              className="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition"
+              className="btn-outline px-2.5 py-1"
             >
               Next
             </button>

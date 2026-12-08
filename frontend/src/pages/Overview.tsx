@@ -2,11 +2,8 @@ import React, { useState, useEffect } from 'react';
 import {
   FolderGit2,
   AlertTriangle,
-  TrendingUp,
   Clock,
   IndianRupee,
-  Layers,
-  CheckCircle2,
   ArrowUpRight,
   RefreshCw,
 } from 'lucide-react';
@@ -23,7 +20,6 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
 } from 'recharts';
 import { fetchDashboardSummary } from '../services/api';
 import { DashboardSummary } from '../types';
@@ -31,10 +27,10 @@ import { StatCard } from '../components/common/StatCard';
 import { RiskBadge } from '../components/common/RiskBadge';
 
 const RISK_COLORS = {
-  low: '#10B981',
-  moderate: '#F59E0B',
-  high: '#F97316',
-  critical: '#EF4444',
+  low: '#236348',
+  moderate: '#D97706',
+  high: '#C2621A',
+  critical: '#B91C1C',
 };
 
 interface OverviewProps {
@@ -44,7 +40,6 @@ interface OverviewProps {
 }
 
 export const Overview: React.FC<OverviewProps> = ({
-  onSelectProject,
   onNavigateToAlerts,
   onNavigateToProjects,
 }) => {
@@ -74,8 +69,8 @@ export const Overview: React.FC<OverviewProps> = ({
   if (loading && !data) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <div className="flex items-center gap-3 text-teal-400">
-          <RefreshCw className="h-6 w-6 animate-spin" />
+        <div className="flex items-center gap-3 text-[#236348]">
+          <RefreshCw className="h-5 w-5 animate-spin" />
           <span className="text-sm font-medium">Loading PAIMANA Intelligence Engine...</span>
         </div>
       </div>
@@ -84,14 +79,11 @@ export const Overview: React.FC<OverviewProps> = ({
 
   if (error || !data) {
     return (
-      <div className="rounded-xl border border-rose-900/50 bg-rose-950/20 p-8 text-center text-rose-300">
-        <AlertTriangle className="mx-auto h-10 w-10 text-rose-400 mb-3" />
-        <h3 className="text-base font-bold">Failed to Connect to Backend Engine</h3>
-        <p className="mt-1 text-xs text-rose-300/80">{error || 'Make sure the FastAPI server is running on port 8000.'}</p>
-        <button
-          onClick={loadData}
-          className="mt-4 rounded-lg bg-rose-900/40 px-4 py-2 text-xs font-semibold text-rose-200 border border-rose-700 hover:bg-rose-900/60 transition"
-        >
+      <div className="paimana-card border-red-200 bg-red-50/70 p-8 text-center text-[#B91C1C]">
+        <AlertTriangle className="mx-auto h-10 w-10 text-[#B91C1C] mb-3" />
+        <h3 className="text-base font-bold text-[#20352B]">Failed to Connect to Backend Engine</h3>
+        <p className="mt-1 text-xs text-[#718276]">{error || 'Make sure the FastAPI server is running on port 8000.'}</p>
+        <button onClick={loadData} className="btn-primary mt-4">
           Retry Connection
         </button>
       </div>
@@ -116,20 +108,20 @@ export const Overview: React.FC<OverviewProps> = ({
       {/* Top Filter and Headline Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h2 className="text-xl font-bold tracking-tight text-[#20352B]">
             Portfolio Command & Early Warning Center
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#718276] mt-0.5">
             Real-time monitoring across {data.total_projects} active infrastructure schemes
           </p>
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <select
+            aria-label="Filter by sector"
             value={selectedSector}
             onChange={(e) => setSelectedSector(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+            className="input-base w-auto py-1.5"
           >
             <option value="ALL">All Sectors</option>
             <option value="Roads & Highways">Roads & Highways</option>
@@ -141,9 +133,10 @@ export const Overview: React.FC<OverviewProps> = ({
           </select>
 
           <select
+            aria-label="Filter by region"
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+            className="input-base w-auto py-1.5"
           >
             <option value="ALL">All Regions</option>
             <option value="Northern">Northern</option>
@@ -154,10 +147,7 @@ export const Overview: React.FC<OverviewProps> = ({
             <option value="North-Eastern">North-Eastern</option>
           </select>
 
-          <button
-            onClick={loadData}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:border-slate-600 transition"
-          >
+          <button onClick={loadData} className="btn-secondary">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
@@ -199,56 +189,61 @@ export const Overview: React.FC<OverviewProps> = ({
       </div>
 
       {/* Secondary Financial KPI Strip */}
-      <div className="rounded-xl border border-slate-800 bg-[#0F172A] p-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="paimana-card p-5 grid grid-cols-2 md:grid-cols-4 gap-4">
         <div>
-          <div className="text-[11px] text-slate-400 font-medium uppercase">Approved Capital Outlay</div>
-          <div className="text-lg font-bold font-mono text-white mt-1">
-            ₹ {(data.total_approved_budget).toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr
+          <div className="text-[11px] text-[#718276] font-semibold uppercase tracking-wider">Approved Capital Outlay</div>
+          <div className="text-lg font-bold font-mono text-[#20352B] mt-1">
+            ₹ {data.total_approved_budget.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-slate-400 font-medium uppercase">Cumulative Expenditure</div>
-          <div className="text-lg font-bold font-mono text-teal-400 mt-1">
-            ₹ {(data.total_actual_expenditure).toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr
+          <div className="text-[11px] text-[#718276] font-semibold uppercase tracking-wider">Cumulative Expenditure</div>
+          <div className="text-lg font-bold font-mono text-[#236348] mt-1">
+            ₹ {data.total_actual_expenditure.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr
           </div>
-          <div className="text-[10px] text-slate-400">
+          <div className="text-[11px] text-[#718276]">
             {((data.total_actual_expenditure / Math.max(1, data.total_approved_budget)) * 100).toFixed(1)}% burn rate
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-slate-400 font-medium uppercase">Forecast Final Cost</div>
-          <div className="text-lg font-bold font-mono text-amber-400 mt-1">
-            ₹ {(data.total_forecast_final_cost).toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr
+          <div className="text-[11px] text-[#718276] font-semibold uppercase tracking-wider">Forecast Final Cost</div>
+          <div className="text-lg font-bold font-mono text-[#C2621A] mt-1">
+            ₹ {data.total_forecast_final_cost.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr
           </div>
-          <div className="text-[10px] text-amber-400 font-medium">
-            +₹ {(Math.max(0, data.net_cost_variance)).toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr overrun
+          <div className="text-[11px] text-[#C2621A] font-medium">
+            +₹ {Math.max(0, data.net_cost_variance).toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr overrun
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-slate-400 font-medium uppercase">Physical vs Financial Gap</div>
-          <div className={`text-lg font-bold font-mono mt-1 ${
-            data.average_financial_progress > data.average_physical_progress ? 'text-rose-400' : 'text-emerald-400'
-          }`}>
+          <div className="text-[11px] text-[#718276] font-semibold uppercase tracking-wider">Physical vs Financial Gap</div>
+          <div
+            className={`text-lg font-bold font-mono mt-1 ${
+              data.average_financial_progress > data.average_physical_progress
+                ? 'text-[#B91C1C]'
+                : 'text-[#236348]'
+            }`}
+          >
             {(data.average_financial_progress - data.average_physical_progress).toFixed(1)}% pts
           </div>
-          <div className="text-[10px] text-slate-400">
-            {data.average_financial_progress > data.average_physical_progress ? 'Financial burn outpaces works' : 'Expenditure aligned'}
+          <div className="text-[11px] text-[#718276]">
+            {data.average_financial_progress > data.average_physical_progress
+              ? 'Financial burn outpaces works'
+              : 'Expenditure aligned'}
           </div>
         </div>
       </div>
 
-      {/* Charts Section: 2 Columns */}
+      {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Sector Sanction vs Spent */}
-        <div className="lg:col-span-2 rounded-xl border border-slate-800 bg-[#0F172A] p-5 shadow-sm">
+        <div className="lg:col-span-2 paimana-card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-semibold text-white">Sector Outlay vs. Cumulative Expenditure</h3>
-              <p className="text-xs text-slate-400">Capital comparison in ₹ Crores</p>
+              <h3 className="text-sm font-bold text-[#20352B]">Sector Outlay vs. Cumulative Expenditure</h3>
+              <p className="text-xs text-[#718276]">Capital comparison in ₹ Crores</p>
             </div>
             <button
               onClick={onNavigateToProjects}
-              className="flex items-center gap-1 text-xs text-teal-400 hover:text-teal-300 font-medium"
+              className="flex items-center gap-1 text-xs text-[#236348] hover:text-[#174D3A] font-semibold"
             >
               <span>Explore Projects</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -257,24 +252,29 @@ export const Overview: React.FC<OverviewProps> = ({
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={sectorChartData} margin={{ top: 10, right: 10, left: -10, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="name" stroke="#64748b" fontSize={11} angle={-15} textAnchor="end" />
-                <YAxis stroke="#64748b" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8DE" />
+                <XAxis dataKey="name" stroke="#718276" fontSize={11} angle={-15} textAnchor="end" />
+                <YAxis stroke="#718276" fontSize={11} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0b132b', borderColor: '#334155', borderRadius: '8px', fontSize: '12px' }}
+                  contentStyle={{
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#E2E8DE',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                    color: '#20352B',
+                  }}
                 />
-                <Bar dataKey="approved" name="Sanctioned Outlay (₹ Cr)" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="spent" name="Actual Expenditure (₹ Cr)" fill="#14b8a6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="approved" name="Sanctioned Outlay (₹ Cr)" fill="#236348" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="spent" name="Actual Expenditure (₹ Cr)" fill="#AFC7AD" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Portfolio Risk Distribution Donut */}
-        <div className="rounded-xl border border-slate-800 bg-[#0F172A] p-5 shadow-sm flex flex-col justify-between">
+        <div className="paimana-card p-5 flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-white">Portfolio Risk Classification</h3>
-            <p className="text-xs text-slate-400">Calibrated multi-factor risk index</p>
+            <h3 className="text-sm font-bold text-[#20352B]">Portfolio Risk Classification</h3>
+            <p className="text-xs text-[#718276]">Calibrated multi-factor risk index</p>
           </div>
           <div className="h-56 w-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
@@ -293,17 +293,23 @@ export const Overview: React.FC<OverviewProps> = ({
                   ))}
                 </Pie>
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0b132b', borderColor: '#334155', borderRadius: '8px', fontSize: '12px' }}
+                  contentStyle={{
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#E2E8DE',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                    color: '#20352B',
+                  }}
                 />
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-800">
+          <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[#E2E8DE]">
             {pieData.map((p) => (
               <div key={p.name} className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: p.color }} />
-                <span className="text-slate-300">{p.name.split(' ')[0]}:</span>
-                <span className="font-bold text-white font-mono">{p.value}</span>
+                <span className="text-[#718276]">{p.name.split(' ')[0]}:</span>
+                <span className="font-bold text-[#20352B] font-mono">{p.value}</span>
               </div>
             ))}
           </div>
@@ -312,48 +318,52 @@ export const Overview: React.FC<OverviewProps> = ({
 
       {/* Trends & Priority Alerts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Planned vs Actual Monthly Trajectory */}
-        <div className="lg:col-span-2 rounded-xl border border-slate-800 bg-[#0F172A] p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
+        <div className="lg:col-span-2 paimana-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-sm font-semibold text-white">Monthly Execution Trajectory</h3>
-              <p className="text-xs text-slate-400">Average planned vs actual physical delivery %</p>
+              <h3 className="text-sm font-bold text-[#20352B]">Monthly Execution Trajectory</h3>
+              <p className="text-xs text-[#718276]">Average planned vs actual physical delivery %</p>
             </div>
             <div className="flex items-center gap-4 text-xs">
-              <span className="flex items-center gap-1.5 text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-teal-400" /> Planned Progress %
+              <span className="flex items-center gap-1.5 text-[#20352B]">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#236348]" /> Planned Progress %
               </span>
-              <span className="flex items-center gap-1.5 text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-amber-400" /> Actual Progress %
+              <span className="flex items-center gap-1.5 text-[#20352B]">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#3B7A75]" /> Actual Progress %
               </span>
             </div>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.monthly_trends} margin={{ top: 10, right: 10, left: -10, bottom: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
-                <YAxis stroke="#64748b" fontSize={11} domain={[0, 100]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8DE" />
+                <XAxis dataKey="month" stroke="#718276" fontSize={11} />
+                <YAxis stroke="#718276" fontSize={11} domain={[0, 100]} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0b132b', borderColor: '#334155', borderRadius: '8px', fontSize: '12px' }}
+                  contentStyle={{
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#E2E8DE',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                    color: '#20352B',
+                  }}
                 />
-                <Line type="monotone" dataKey="planned_progress" name="Planned %" stroke="#14b8a6" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="actual_progress" name="Actual %" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="planned_progress" name="Planned %" stroke="#236348" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="actual_progress" name="Actual %" stroke="#3B7A75" strokeWidth={2.5} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Priority Early Warning Alerts */}
-        <div className="rounded-xl border border-slate-800 bg-[#0F172A] p-5 shadow-sm flex flex-col justify-between">
+        <div className="paimana-card p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h3 className="text-sm font-semibold text-white">Active Early Warnings</h3>
-              <p className="text-xs text-slate-400">Triggered by ML and divergence rules</p>
+              <h3 className="text-sm font-bold text-[#20352B]">Active Early Warnings</h3>
+              <p className="text-xs text-[#718276]">Triggered by ML and divergence rules</p>
             </div>
             <button
               onClick={onNavigateToAlerts}
-              className="text-xs text-teal-400 hover:text-teal-300 font-medium"
+              className="text-xs text-[#236348] hover:text-[#174D3A] font-semibold"
             >
               View All ({data.recent_alerts.length})
             </button>
@@ -363,22 +373,19 @@ export const Overview: React.FC<OverviewProps> = ({
             {data.recent_alerts.slice(0, 4).map((alert) => (
               <div
                 key={alert.id}
-                className="rounded-lg border border-slate-800/80 bg-slate-900/60 p-3 hover:border-slate-700 transition"
+                className="rounded-lg border border-[#E2E8DE] bg-[#F8F8F2] p-3 hover:border-[#AFC7AD] transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] text-teal-400 font-semibold">{alert.project_code}</span>
+                  <span className="font-mono text-[10px] text-[#236348] font-bold">{alert.project_code}</span>
                   <RiskBadge level={alert.severity} size="sm" />
                 </div>
-                <div className="text-xs font-semibold text-slate-200 mt-1 line-clamp-1">{alert.title}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">{alert.description}</div>
+                <div className="text-xs font-semibold text-[#20352B] mt-1 line-clamp-1">{alert.title}</div>
+                <div className="text-[11px] text-[#718276] mt-0.5 line-clamp-2">{alert.description}</div>
               </div>
             ))}
           </div>
 
-          <button
-            onClick={onNavigateToAlerts}
-            className="w-full mt-3 rounded-lg border border-slate-700 bg-slate-800/80 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition"
-          >
+          <button onClick={onNavigateToAlerts} className="btn-secondary w-full mt-3 py-2">
             Review & Acknowledge Warnings
           </button>
         </div>

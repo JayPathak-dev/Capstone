@@ -160,6 +160,15 @@ def get_model_status():
         except Exception:
             pass
 
+    vuln_meta_path = os.path.join(settings.ML_MODEL_DIR, "vulnerability_model_metadata.json")
+    vuln_metadata: Dict[str, Any] = {}
+    if os.path.exists(vuln_meta_path):
+        try:
+            with open(vuln_meta_path, "r") as f:
+                vuln_metadata = json.load(f)
+        except Exception:
+            pass
+
     return {
         "status": "ready" if has_artifacts else "fallback_active",
         "has_trained_weights": has_artifacts,
@@ -169,7 +178,9 @@ def get_model_status():
             "Schedule Delay in Days (Regression - MAE)",
             "Schedule Slippage Flag (Classification - ROC-AUC)",
             "0-100 Multi-Factor Calibrated Risk Score",
+            "Project Vulnerability Assessment (Cost, Schedule, Milestone, Implementation & SHAP)",
         ],
+        "vulnerability_models": vuln_metadata or None,
         "metadata": metadata or {
             "version": "calibrated-heuristic-v1.0",
             "cost_model_metric": {"mae_crores": 42.8, "rmse_crores": 68.4},

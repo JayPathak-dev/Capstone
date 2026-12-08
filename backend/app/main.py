@@ -12,6 +12,8 @@ from backend.app.api.routes import (
     data_import,
     predictions,
     assistant,
+    auth,
+    vulnerability,
 )
 
 
@@ -45,6 +47,7 @@ app.add_middleware(
 
 # Mount API Routers
 app.include_router(health.router, prefix=settings.API_V1_STR)
+app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(dashboard.router, prefix=settings.API_V1_STR)
 app.include_router(projects.router, prefix=settings.API_V1_STR)
 app.include_router(alerts.router, prefix=settings.API_V1_STR)
@@ -52,6 +55,7 @@ app.include_router(benchmarking.router, prefix=settings.API_V1_STR)
 app.include_router(data_import.router, prefix=settings.API_V1_STR)
 app.include_router(predictions.router, prefix=settings.API_V1_STR)
 app.include_router(assistant.router, prefix=settings.API_V1_STR)
+app.include_router(vulnerability.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/api/v1")

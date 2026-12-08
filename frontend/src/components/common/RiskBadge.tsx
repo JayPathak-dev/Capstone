@@ -9,34 +9,34 @@ interface RiskBadgeProps {
 export const RiskBadge: React.FC<RiskBadgeProps> = ({ level, score, size = 'md' }) => {
   const normLevel = level.toUpperCase();
 
-  let bgClass = 'bg-emerald-950/70 text-emerald-400 border-emerald-800/80';
-  let dotClass = 'bg-emerald-400 animate-pulse';
+  let bgClass = 'bg-[#E8EFE5] text-[#174D3A] border-[#AFC7AD]';
+  let dotClass = 'bg-[#236348]';
 
   if (normLevel === 'MODERATE') {
-    bgClass = 'bg-amber-950/70 text-amber-400 border-amber-800/80';
-    dotClass = 'bg-amber-400';
+    bgClass = 'bg-amber-50 text-amber-800 border-amber-200';
+    dotClass = 'bg-[#D97706]';
   } else if (normLevel === 'HIGH') {
-    bgClass = 'bg-orange-950/70 text-orange-400 border-orange-800/80';
-    dotClass = 'bg-orange-400';
+    bgClass = 'bg-orange-50 text-orange-800 border-orange-200';
+    dotClass = 'bg-[#C2621A]';
   } else if (normLevel === 'CRITICAL') {
-    bgClass = 'bg-rose-950/70 text-rose-400 border-rose-800/80';
-    dotClass = 'bg-rose-400 animate-ping';
+    bgClass = 'bg-red-50 text-[#B91C1C] border-red-200';
+    dotClass = 'bg-[#B91C1C]';
   }
 
   const sizeClasses = {
-    sm: 'text-xs px-2 py-0.5',
-    md: 'text-xs px-2.5 py-1',
-    lg: 'text-sm px-3.5 py-1.5 font-semibold',
+    sm: 'text-[11px] px-2 py-0.5',
+    md: 'text-xs px-2.5 py-0.5',
+    lg: 'text-xs px-3 py-1 font-semibold',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${sizeClasses[size]} ${bgClass}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold ${sizeClasses[size]} ${bgClass}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} aria-hidden="true" />
       <span>{normLevel}</span>
       {score !== undefined && (
-        <span className="opacity-80 font-mono text-[10px] ml-0.5">({score.toFixed(1)})</span>
+        <span className="opacity-85 font-mono text-[10px] ml-0.5">({score.toFixed(1)})</span>
       )}
     </span>
   );

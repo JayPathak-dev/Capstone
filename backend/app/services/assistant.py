@@ -6,6 +6,7 @@ from sqlalchemy import select, desc, func
 from backend.app.models.project import Project
 from backend.app.models.alert import Alert
 from backend.app.models.milestone import Milestone
+from backend.app.models.vulnerability import VulnerabilityAssessment
 from backend.app.schemas.assistant import ChatRequest, ChatResponse, ReferencedProject
 from backend.app.core.config import settings
 
@@ -108,6 +109,77 @@ def tool_get_active_alerts(db: Session, limit: int = 5) -> List[Dict[str, Any]]:
     ]
 
 
+def tool_get_latest_vulnerability_assessment(
+    db: Session, identifier: Optional[str] = None
+) -> Optional[Dict[str, Any]]:
+    """Fetch a saved vulnerability assessment by code, ID, project name, or latest overall."""
+    query = select(VulnerabilityAssessment)
+    if identifier:
+        like_term = f"%{identifier}%"
+        query = query.filter(
+            (VulnerabilityAssessment.id == identifier)
+            | (VulnerabilityAssessment.assessment_code.ilike(like_term))
+            | (VulnerabilityAssessment.project_name.ilike(like_term))
+            | (VulnerabilityAssessment.linked_project_id == identifier)
+        )
+    va = db.scalar(query.order_by(desc(VulnerabilityAssessment.assessed_at)).limit(1))
+    if not va or not va.result:
+        return None
+    res = va.result
+    return {
+        "id": va.id,
+        "assessment_code": va.assessment_code,
+        "project_key": va.project_key,
+        "project_name": va.project_name,
+        "project_sector": va.project_sector,
+        "project_stage": va.project_stage,
+        "assessment_version": va.assessment_version,
+        "overall_score": res.overall_score,
+        "vulnerability_category": res.vulnerability_category,
+        "methodology_label": res.methodology_label,
+        "is_preliminary": va.is_preliminary,
+        "data_completeness": res.data_completeness,
+        "confidence_level": res.confidence_level,
+        "previous_score_delta": res.previous_score_delta,
+        "trend_direction": res.trend_direction,
+        "top_factors": res.top_factors,
+        "recommendations": [
+            {
+                "priority": r.priority,
+                "dimension": r.dimension,
+                "title": r.title,
+                "action": r.action_description,
+                "evidence": r.supporting_evidence,
+            }
+            for r in va.recommendations
+        ],
+        "sector_benchmark": res.sector_benchmark,
+    }
+
+
+def tool_find_comparable_risk_projects(
+    db: Session, sector: str, target_score: float, limit: int = 4
+) -> List[Dict[str, Any]]:
+    """Find PAIMANA portfolio projects in the same sector or with comparable risk levels."""
+    projects = db.scalars(select(Project).filter(Project.sector == sector)).all()
+    if not projects:
+        projects = db.scalars(select(Project)).all()
+    sorted_projs = sorted(projects, key=lambda p: abs(float(p.current_risk_score) - target_score))
+    return [
+        {
+            "id": p.id,
+            "code": p.project_code,
+            "name": p.project_name,
+            "sector": p.sector,
+            "region": p.region,
+            "risk_score": p.current_risk_score,
+            "risk_level": p.current_risk_level,
+            "predicted_delay_days": p.predicted_delay_days,
+        }
+        for p in sorted_projs[:limit]
+    ]
+
+
 # ==============================================================================
 # Assistant Orchestrator (Tool Calling & Grounded Response Synthesis)
 # ==============================================================================
@@ -131,6 +203,157 @@ def process_assistant_chat(db: Session, request: ChatRequest) -> ChatResponse:
     ]
 
     conv_id = request.conversation_id or str(uuid.uuid4())
+
+    # Case 0: Vulnerability Assessment Queries (VA code, vulnerability explanations, comparisons)
+    va_code_match = re.search(r'(VA-[0-9]{8}-[A-Za-z0-9]+)', request.message, re.IGNORECASE)
+    vuln_keywords = [
+        "vulnerable",
+        "vulnerability",
+        "contribute most",
+        "contributing factor",
+        "addressed first",
+        "previous assessment",
+        "similar projects",
+        "comparable risk",
+    ]
+    if va_code_match or any(k in msg for k in vuln_keywords):
+        lookup_id = va_code_match.group(1) if va_code_match else None
+        if not lookup_id:
+            # Try matching a known assessed project name inside the message
+            recent_vas = db.scalars(select(VulnerabilityAssessment).order_by(desc(VulnerabilityAssessment.assessed_at)).limit(25)).all()
+            for cand in recent_vas:
+                if cand.project_name and cand.project_name.lower() in msg:
+                    lookup_id = cand.id
+                    break
+
+        va_data = tool_get_latest_vulnerability_assessment(db, lookup_id)
+        if va_data:
+            tools_used.append("get_vulnerability_assessment")
+
+            # Answer specific question angles grounded in verified DB records
+            if any(k in msg for k in ["similar projects", "comparable risk"]):
+                tools_used.append("find_comparable_risk_projects")
+                peers = tool_find_comparable_risk_projects(db, va_data["project_sector"], va_data["overall_score"])
+                for p in peers:
+                    referenced_projects.append(
+                        ReferencedProject(
+                            project_id=p["id"],
+                            project_code=p["code"],
+                            project_name=p["name"],
+                            sector=p["sector"],
+                            risk_score=p["risk_score"],
+                            risk_level=p["risk_level"],
+                        )
+                    )
+                response_text = (
+                    f"### Comparable Risk Portfolio Projects for **{va_data['project_name']}** (`{va_data['assessment_code']}`)\n\n"
+                    f"Assessed Vulnerability: **{va_data['overall_score']:.1f}/100 ({va_data['vulnerability_category']})** in **{va_data['project_sector']}**.\n\n"
+                )
+                if peers:
+                    for p in peers:
+                        response_text += (
+                            f"- **{p['name']}** (`{p['code']}`) — {p['region']} Region | "
+                            f"Risk: **{p['risk_score']:.1f}/100 ({p['risk_level']})** | Est. Delay: {p['predicted_delay_days']} days\n"
+                        )
+                else:
+                    response_text += "No reference portfolio projects exist in this sector for comparison."
+                return ChatResponse(
+                    response=response_text,
+                    conversation_id=conv_id,
+                    tools_used=tools_used,
+                    referenced_projects=referenced_projects,
+                    suggested_followups=[
+                        f"Why is {va_data['project_name']} vulnerable?",
+                        f"What should be addressed first for {va_data['assessment_code']}?",
+                    ],
+                )
+
+            if "previous assessment" in msg or "compare" in msg or "trend" in msg:
+                delta = va_data["previous_score_delta"]
+                trend = va_data["trend_direction"] or "BASELINE"
+                history_rows = db.scalars(
+                    select(VulnerabilityAssessment)
+                    .filter(VulnerabilityAssessment.project_key == va_data["project_key"])
+                    .order_by(VulnerabilityAssessment.assessment_version.asc())
+                ).all()
+                response_text = (
+                    f"### Vulnerability Progression: **{va_data['project_name']}** (`{va_data['assessment_code']}`)\n\n"
+                    f"- **Current Version**: v{va_data['assessment_version']} — **{va_data['overall_score']:.1f}/100 ({va_data['vulnerability_category']})**\n"
+                )
+                if delta is not None:
+                    sign = "+" if delta > 0 else ""
+                    response_text += f"- **Change vs. Previous Assessment**: **{sign}{delta:.1f} pts ({trend})**\n\n"
+                else:
+                    response_text += "- **Comparison Status**: This is the baseline assessment (`v1`); no prior assessment exists for comparison yet.\n\n"
+                if len(history_rows) > 1:
+                    response_text += "**Assessment Timeline:**\n"
+                    for hr in history_rows:
+                        if hr.result:
+                            response_text += f"- `v{hr.assessment_version}` ({hr.assessment_code}): **{hr.result.overall_score:.1f}/100** ({hr.result.vulnerability_category})\n"
+                return ChatResponse(
+                    response=response_text,
+                    conversation_id=conv_id,
+                    tools_used=tools_used,
+                    referenced_projects=[],
+                    suggested_followups=[
+                        f"Which factors contribute most to {va_data['assessment_code']}?",
+                        f"What should be addressed first for {va_data['assessment_code']}?",
+                    ],
+                )
+
+            if "addressed first" in msg or "priority" in msg or "recommend" in msg:
+                response_text = (
+                    f"### Priority Action Plan for **{va_data['project_name']}** (`{va_data['assessment_code']}`)\n\n"
+                    f"Overall Vulnerability: **{va_data['overall_score']:.1f}/100 ({va_data['vulnerability_category']})**\n\n"
+                )
+                for idx, rec in enumerate(va_data["recommendations"][:4], start=1):
+                    response_text += (
+                        f"{idx}. **[{rec['priority']}] {rec['title']}** ({rec['dimension']})\n"
+                        f"   - *Action*: {rec['action']}\n"
+                        f"   - *Grounded Evidence*: {rec['evidence']}\n\n"
+                    )
+                return ChatResponse(
+                    response=response_text,
+                    conversation_id=conv_id,
+                    tools_used=tools_used,
+                    referenced_projects=[],
+                    suggested_followups=[
+                        f"Why is {va_data['project_name']} vulnerable?",
+                        f"How does {va_data['assessment_code']} compare with its previous assessment?",
+                    ],
+                )
+
+            # Default vulnerability explanation ("Why is this project vulnerable?" / "Which factors contribute most?")
+            response_text = (
+                f"### Vulnerability Diagnostic: **{va_data['project_name']}** (`{va_data['assessment_code']}`)\n\n"
+                f"- **Stage & Sector**: {va_data['project_stage']} | {va_data['project_sector']}\n"
+                f"- **Overall Vulnerability Score**: **{va_data['overall_score']:.1f}/100 ({va_data['vulnerability_category']})**\n"
+                f"- **Methodology**: {va_data['methodology_label']} (Completeness: {va_data['data_completeness']:.1f}%, Reliability: {va_data['confidence_level']})\n\n"
+                f"**Top Contributing Risk Factors:**\n"
+            )
+            for f in va_data["top_factors"][:5]:
+                shap_note = f" | SHAP `{f['shap_value']:+.3f}`" if f.get("shap_value") is not None else ""
+                response_text += (
+                    f"{f['rank']}. **{f['factor']}** ({f['dimension']}, +{f['contribution_points']:.1f} pts{shap_note})\n"
+                    f"   - *Submitted Value*: `{f['submitted_field']} = {f['submitted_value']}`\n"
+                    f"   - *Evidence*: {f['evidence']}\n"
+                )
+            if va_data["recommendations"]:
+                top_rec = va_data["recommendations"][0]
+                response_text += (
+                    f"\n**Immediate First Action**: **[{top_rec['priority']}] {top_rec['title']}** — {top_rec['action']}"
+                )
+            return ChatResponse(
+                response=response_text,
+                conversation_id=conv_id,
+                tools_used=tools_used,
+                referenced_projects=[],
+                suggested_followups=[
+                    f"What should be addressed first for {va_data['assessment_code']}?",
+                    f"How does {va_data['assessment_code']} compare with its previous assessment?",
+                    f"Which similar projects have experienced comparable risks to {va_data['assessment_code']}?",
+                ],
+            )
 
     # Case 1: Specific project lookup by code or keyword
     # e.g., "Tell me about NHAI-2024-EXP-08" or "status of Delhi-Dehradun"

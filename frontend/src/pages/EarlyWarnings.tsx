@@ -2,12 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
-  Clock,
   ShieldAlert,
   Filter,
   RefreshCw,
   Check,
-  FileText,
 } from 'lucide-react';
 import { fetchAlerts, updateAlertStatus } from '../services/api';
 import { Alert } from '../types';
@@ -19,7 +17,6 @@ interface EarlyWarningsProps {
 
 export const EarlyWarnings: React.FC<EarlyWarningsProps> = ({ onSelectProject }) => {
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [severity, setSeverity] = useState('ALL');
   const [status, setStatus] = useState('ALL');
@@ -35,7 +32,6 @@ export const EarlyWarnings: React.FC<EarlyWarningsProps> = ({ onSelectProject })
         status,
       });
       setAlerts(res.items);
-      setTotal(res.total);
     } catch (err) {
       console.error(err);
     } finally {
@@ -77,59 +73,56 @@ export const EarlyWarnings: React.FC<EarlyWarningsProps> = ({ onSelectProject })
 
   return (
     <div className="space-y-6">
-      {/* Title & Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-amber-400" />
+          <h2 className="text-xl font-bold tracking-tight text-[#20352B] flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-[#D97706]" />
             <span>Early Warning & Anomaly Center</span>
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#718276] mt-0.5">
             Automated alerts triggered by budget burn discrepancies, schedule slippage, and milestone breaches
           </p>
         </div>
 
-        <button
-          onClick={loadAlerts}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition"
-        >
+        <button onClick={loadAlerts} className="btn-secondary">
           <RefreshCw className="h-3.5 w-3.5" />
           <span>Refresh Queue</span>
         </button>
       </div>
 
-      {/* Ticker / Stat Badges */}
+      {/* Stat Badges */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-rose-900/40 bg-rose-950/20 p-4">
-          <div className="text-[11px] font-semibold text-rose-300 uppercase">Critical Severity</div>
-          <div className="text-2xl font-bold font-mono text-rose-400 mt-1">{critCount} Alerts</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Requiring Secretary / PMO intervention</div>
+        <div className="paimana-card border-red-200 p-4">
+          <div className="text-[11px] font-semibold text-[#B91C1C] uppercase">Critical Severity</div>
+          <div className="text-2xl font-bold font-mono text-[#B91C1C] mt-1">{critCount} Alerts</div>
+          <div className="text-[11px] text-[#718276] mt-0.5">Requiring Secretary / PMO intervention</div>
         </div>
 
-        <div className="rounded-xl border border-orange-900/40 bg-orange-950/20 p-4">
-          <div className="text-[11px] font-semibold text-orange-300 uppercase">High Severity</div>
-          <div className="text-2xl font-bold font-mono text-orange-400 mt-1">{highCount} Alerts</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Requiring contractor cure notices</div>
+        <div className="paimana-card border-orange-200 p-4">
+          <div className="text-[11px] font-semibold text-[#C2621A] uppercase">High Severity</div>
+          <div className="text-2xl font-bold font-mono text-[#C2621A] mt-1">{highCount} Alerts</div>
+          <div className="text-[11px] text-[#718276] mt-0.5">Requiring contractor cure notices</div>
         </div>
 
-        <div className="rounded-xl border border-teal-900/40 bg-teal-950/20 p-4">
-          <div className="text-[11px] font-semibold text-teal-300 uppercase">Pending Acknowledgments</div>
-          <div className="text-2xl font-bold font-mono text-teal-400 mt-1">{newCount} Unread</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Awaiting Project Officer review</div>
+        <div className="paimana-card border-[#AFC7AD] bg-[#E8EFE5]/40 p-4">
+          <div className="text-[11px] font-semibold text-[#174D3A] uppercase">Pending Acknowledgments</div>
+          <div className="text-2xl font-bold font-mono text-[#236348] mt-1">{newCount} Unread</div>
+          <div className="text-[11px] text-[#718276] mt-0.5">Awaiting Project Officer review</div>
         </div>
       </div>
 
       {/* Filter Toolbar */}
-      <div className="rounded-xl border border-slate-800 bg-[#0F172A] p-4 flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 text-xs text-slate-400 font-semibold mr-2">
-          <Filter className="h-3.5 w-3.5" />
+      <div className="paimana-card p-4 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2 text-xs text-[#718276] font-semibold mr-2">
+          <Filter className="h-3.5 w-3.5 text-[#236348]" />
           <span>Filters:</span>
         </div>
 
         <select
+          aria-label="Filter by severity"
           value={severity}
           onChange={(e) => setSeverity(e.target.value)}
-          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+          className="input-base w-auto py-1.5"
         >
           <option value="ALL">All Severities</option>
           <option value="CRITICAL">Critical</option>
@@ -138,9 +131,10 @@ export const EarlyWarnings: React.FC<EarlyWarningsProps> = ({ onSelectProject })
         </select>
 
         <select
+          aria-label="Filter by alert status"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+          className="input-base w-auto py-1.5"
         >
           <option value="ALL">All Statuses</option>
           <option value="NEW">New (Unreviewed)</option>
@@ -153,73 +147,69 @@ export const EarlyWarnings: React.FC<EarlyWarningsProps> = ({ onSelectProject })
       <div className="space-y-4">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
-            <RefreshCw className="h-6 w-6 animate-spin text-teal-400" />
+            <RefreshCw className="h-6 w-6 animate-spin text-[#236348]" />
           </div>
         ) : alerts.length === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-[#0F172A] p-12 text-center text-xs text-slate-400">
-            <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-400 mb-2" />
-            <span className="font-semibold text-slate-200">No active early warnings matching filters</span>
-            <p className="text-slate-500 mt-1">All monitored parameters are running within nominal boundaries.</p>
+          <div className="paimana-card p-12 text-center text-xs text-[#718276]">
+            <CheckCircle2 className="mx-auto h-8 w-8 text-[#236348] mb-2" />
+            <span className="font-semibold text-[#20352B]">No active early warnings matching filters</span>
+            <p className="mt-1">All monitored parameters are running within nominal boundaries.</p>
           </div>
         ) : (
           alerts.map((alert) => (
             <div
               key={alert.id}
-              className="rounded-xl border border-slate-800 bg-[#0F172A] p-5 shadow-sm space-y-3 hover:border-slate-700 transition"
+              className="paimana-card p-5 space-y-3 hover:border-[#AFC7AD] transition-colors"
             >
-              {/* Card Header */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <RiskBadge level={alert.severity} size="sm" />
-                  <span className="font-mono text-xs font-bold text-teal-400">
+                  <span className="font-mono text-xs font-bold text-[#236348]">
                     {alert.project_code}
                   </span>
-                  <span className="text-xs text-slate-400">• {alert.sector}</span>
+                  <span className="text-xs text-[#718276]">• {alert.sector}</span>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <span
-                    className={`text-[10px] px-2 py-0.5 rounded font-mono font-semibold uppercase ${
+                    className={`text-[10px] px-2 py-0.5 rounded font-mono font-semibold uppercase border ${
                       alert.status === 'RESOLVED'
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                        ? 'bg-[#E8EFE5] text-[#174D3A] border-[#AFC7AD]'
                         : alert.status === 'ACKNOWLEDGED'
-                        ? 'bg-amber-950 text-amber-400 border border-amber-800'
-                        : 'bg-rose-950 text-rose-400 border border-rose-800'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : 'bg-red-50 text-[#B91C1C] border-red-200'
                     }`}
                   >
                     {alert.status}
                   </span>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-[11px] text-[#718276]">
                     {alert.created_at ? new Date(alert.created_at).toLocaleDateString() : 'Active'}
                   </span>
                 </div>
               </div>
 
-              {/* Title & Description */}
               <div>
                 <h3
                   onClick={() => alert.project_id && onSelectProject(alert.project_id)}
-                  className="text-sm font-bold text-white hover:text-teal-300 cursor-pointer transition"
+                  className="text-sm font-bold text-[#20352B] hover:text-[#236348] cursor-pointer transition-colors"
                 >
                   {alert.title}
                 </h3>
-                <p className="text-xs text-slate-300 mt-1 leading-relaxed">{alert.description}</p>
+                <p className="text-xs text-[#718276] mt-1 leading-relaxed">{alert.description}</p>
               </div>
 
-              {/* Action Prescription Box */}
-              <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3.5 text-xs">
-                <div className="flex items-center gap-1.5 text-teal-400 font-semibold text-[11px] uppercase tracking-wider mb-1">
+              <div className="rounded-lg border border-[#E2E8DE] bg-[#F8F8F2] p-3.5 text-xs">
+                <div className="flex items-center gap-1.5 text-[#236348] font-bold text-[11px] uppercase tracking-wider mb-1">
                   <ShieldAlert className="h-3.5 w-3.5" />
                   <span>Mandated Operational Next Step</span>
                 </div>
-                <p className="text-slate-300">{alert.recommended_action}</p>
+                <p className="text-[#20352B]">{alert.recommended_action}</p>
               </div>
 
-              {/* Actions Footer */}
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E8DE]">
                 <button
                   onClick={() => alert.project_id && onSelectProject(alert.project_id)}
-                  className="text-xs text-teal-400 hover:text-teal-300 font-medium"
+                  className="text-xs text-[#236348] hover:text-[#174D3A] font-semibold"
                 >
                   View Project Dossier →
                 </button>
@@ -228,9 +218,9 @@ export const EarlyWarnings: React.FC<EarlyWarningsProps> = ({ onSelectProject })
                   {alert.status === 'NEW' && (
                     <button
                       onClick={() => handleAcknowledge(alert.id)}
-                      className="rounded border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-500 hover:text-white transition flex items-center gap-1.5"
+                      className="btn-outline py-1.5"
                     >
-                      <Check className="h-3 w-3 text-amber-400" />
+                      <Check className="h-3 w-3 text-[#D97706]" />
                       <span>Acknowledge</span>
                     </button>
                   )}
@@ -238,24 +228,18 @@ export const EarlyWarnings: React.FC<EarlyWarningsProps> = ({ onSelectProject })
                   {alert.status !== 'RESOLVED' && (
                     <>
                       {resolvingId === alert.id ? (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <input
                             type="text"
                             placeholder="Add resolution remarks..."
                             value={resolutionNotes}
                             onChange={(e) => setResolutionNotes(e.target.value)}
-                            className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 focus:outline-none"
+                            className="input-base w-48 py-1"
                           />
-                          <button
-                            onClick={() => handleResolve(alert.id)}
-                            className="rounded bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-500 transition"
-                          >
+                          <button onClick={() => handleResolve(alert.id)} className="btn-primary py-1">
                             Save
                           </button>
-                          <button
-                            onClick={() => setResolvingId(null)}
-                            className="rounded bg-slate-800 px-2 py-1 text-xs text-slate-400 hover:text-white"
-                          >
+                          <button onClick={() => setResolvingId(null)} className="btn-outline py-1">
                             Cancel
                           </button>
                         </div>
@@ -265,7 +249,7 @@ export const EarlyWarnings: React.FC<EarlyWarningsProps> = ({ onSelectProject })
                             setResolvingId(alert.id);
                             setResolutionNotes('');
                           }}
-                          className="rounded bg-teal-600/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-500 transition flex items-center gap-1.5"
+                          className="btn-primary py-1.5"
                         >
                           <CheckCircle2 className="h-3 w-3" />
                           <span>Resolve Warning</span>

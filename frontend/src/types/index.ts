@@ -183,3 +183,207 @@ export interface ChatResponse {
   referenced_projects: ChatReferencedProject[];
   suggested_followups: string[];
 }
+
+export type ProjectStage = 'Proposed' | 'Planning' | 'Ongoing' | 'Near Completion';
+export type VulnerabilityCategory = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
+
+export interface VulnerabilityAssessmentInput {
+  project_name: string;
+  project_sector: string;
+  project_category?: string;
+  department?: string;
+  state?: string;
+  region?: string;
+  implementing_agency?: string;
+  project_description?: string;
+  project_stage: ProjectStage;
+  linked_project_id?: string;
+
+  approved_budget?: number;
+  revised_budget?: number;
+  expenditure_to_date?: number;
+  funding_source?: string;
+  funding_availability_status?: string;
+  previous_budget_revisions?: number;
+  estimated_remaining_cost?: number;
+
+  planned_start_date?: string;
+  actual_start_date?: string;
+  original_completion_deadline?: string;
+  revised_completion_deadline?: string;
+  planned_physical_progress?: number;
+  actual_physical_progress?: number;
+  financial_progress?: number;
+  completed_milestones_count?: number;
+  delayed_milestones_count?: number;
+  upcoming_milestone_dates?: string[];
+
+  land_acquisition_status?: string;
+  environmental_clearance_status?: string;
+  regulatory_approval_status?: string;
+  contractor_availability?: string;
+  labour_availability?: string;
+  material_availability?: string;
+  equipment_availability?: string;
+  technical_complexity?: string;
+  utility_relocation_requirements?: string;
+  interdepartmental_dependencies?: string;
+
+  weather_exposure?: string;
+  natural_disaster_exposure?: string;
+  supply_chain_dependencies?: string;
+  inflation_material_price_exposure?: string;
+  geographic_accessibility?: string;
+  local_implementation_constraints?: string;
+  other_reported_challenges?: string;
+
+  generate_alert_if_eligible?: boolean;
+}
+
+export interface ContributingRiskFactor {
+  rank: number;
+  factor: string;
+  dimension: string;
+  contribution_points: number;
+  shap_value?: number | null;
+  attribution_method: string;
+  submitted_field: string;
+  submitted_value: string;
+  evidence: string;
+  severity: string;
+}
+
+export interface VulnerabilityDimensionBreakdown {
+  cost_vulnerability: number;
+  schedule_vulnerability: number;
+  milestone_vulnerability: number;
+  implementation_vulnerability: number;
+  resource_funding_vulnerability: number;
+}
+
+export interface VulnerabilityRecommendation {
+  id?: string;
+  priority: string;
+  dimension: string;
+  title: string;
+  action_description: string;
+  trigger_factor: string;
+  supporting_evidence: string;
+  llm_contextualization?: string | null;
+}
+
+export interface SectorBenchmarkComparison {
+  reference_sector: string;
+  sample_size: number;
+  sector_avg_risk_score: number;
+  sector_high_risk_share_pct: number;
+  score_difference_from_sector: number;
+  percentile_estimate: number;
+  similar_projects: Array<{
+    project_id: string;
+    project_code: string;
+    project_name: string;
+    region: string;
+    approved_budget: number;
+    risk_score: number;
+    risk_level: string;
+    predicted_delay_days: number;
+  }>;
+}
+
+export interface VulnerabilityAssessmentResponse {
+  id: string;
+  assessment_code: string;
+  project_key: string;
+  linked_project_id?: string | null;
+  parent_assessment_id?: string | null;
+  project_name: string;
+  project_sector: string;
+  project_category?: string | null;
+  department?: string | null;
+  state?: string | null;
+  region?: string | null;
+  implementing_agency?: string | null;
+  project_description?: string | null;
+  project_stage: ProjectStage;
+  assessment_version: number;
+  assessed_by: string;
+  assessed_role: string;
+  assessed_at: string;
+
+  overall_score: number;
+  vulnerability_category: VulnerabilityCategory;
+  dimension_scores: VulnerabilityDimensionBreakdown;
+
+  cost_overrun_probability?: number | null;
+  expected_final_cost?: number | null;
+  schedule_delay_probability?: number | null;
+  expected_delay_days?: number | null;
+  milestone_failure_probability?: number | null;
+
+  model_version: string;
+  assessment_method: string;
+  methodology_label: string;
+  is_preliminary: boolean;
+  calibration_status: string;
+
+  data_completeness: number;
+  confidence_level: string;
+  confidence_notes?: string | null;
+
+  top_factors: ContributingRiskFactor[];
+  evidence: Record<string, any>;
+  data_quality_warnings: string[];
+  recommendations: VulnerabilityRecommendation[];
+  sector_benchmark?: SectorBenchmarkComparison | null;
+  input_snapshot: Record<string, any>;
+
+  previous_score_delta?: number | null;
+  trend_direction?: string | null;
+  generated_alert_id?: string | null;
+}
+
+export interface VulnerabilityAssessmentSummaryItem {
+  id: string;
+  assessment_code: string;
+  project_key: string;
+  linked_project_id?: string | null;
+  project_name: string;
+  project_sector: string;
+  region?: string | null;
+  project_stage: ProjectStage;
+  assessment_version: number;
+  overall_score: number;
+  vulnerability_category: VulnerabilityCategory;
+  model_version: string;
+  assessment_method: string;
+  is_preliminary: boolean;
+  data_completeness: number;
+  confidence_level: string;
+  previous_score_delta?: number | null;
+  trend_direction?: string | null;
+  assessed_by: string;
+  assessed_at: string;
+}
+
+export interface ProjectAssessmentHistoryResponse {
+  project_key: string;
+  project_name: string;
+  linked_project_id?: string | null;
+  total_assessments: number;
+  latest_score: number;
+  earliest_score: number;
+  net_change: number;
+  overall_trend: string;
+  assessments: VulnerabilityAssessmentSummaryItem[];
+}
+
+export interface AuthSession {
+  access_token: string;
+  token_type: string;
+  user_id: string;
+  username: string;
+  full_name: string;
+  role: 'GOVERNMENT_OFFICIAL' | 'PROJECT_MANAGER' | 'ADMIN' | 'AUDITOR';
+  department: string;
+}

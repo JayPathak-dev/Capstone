@@ -4,30 +4,40 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        gov: {
-          navy: '#0B192C',
-          deep: '#1E293B',
-          card: '#0F172A',
-          teal: '#0D9488',
-          accent: '#0284C7',
-          surface: '#1E293B',
-          border: '#334155',
-          lightBg: '#F8FAFC',
-          lightCard: '#FFFFFF',
-          lightBorder: '#E2E8F0',
+        theme: {
+          bg: 'var(--background)',
+          surface: 'var(--surface)',
+          sidebar: 'var(--sidebar)',
+          sidebarActive: 'var(--sidebar-active)',
+          sidebarHover: 'var(--sidebar-hover)',
+          primary: 'var(--primary)',
+          primaryHover: 'var(--primary-hover)',
+          secondary: 'var(--secondary)',
+          sage: 'var(--sage)',
+          accent: 'var(--accent)',
+          fg: 'var(--foreground)',
+          muted: 'var(--muted)',
+          border: 'var(--border)',
         },
         risk: {
-          low: '#10B981',       // Green
-          moderate: '#F59E0B',  // Amber
-          high: '#F97316',      // Orange
-          critical: '#EF4444',  // Red
-        }
+          low: '#236348',
+          moderate: '#D97706',
+          high: '#C2621A',
+          critical: '#B91C1C',
+        },
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
+      boxShadow: {
+        card: '0 1px 2px 0 rgba(32, 53, 43, 0.05)',
+        elevated: '0 4px 12px -2px rgba(32, 53, 43, 0.08)',
       },
     },
   },
   plugins: [],
-}
+};

@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     ML_MODEL_DIR: str = "./ml/artifacts"
     ENABLE_FALLBACK_SCORING: bool = True
 
+    # Vulnerability Assessment Thresholds (Configurable & Calibrated Status Documented)
+    VULNERABILITY_THRESHOLD_MODERATE: float = 30.0
+    VULNERABILITY_THRESHOLD_HIGH: float = 50.0
+    VULNERABILITY_THRESHOLD_CRITICAL: float = 75.0
+    VULNERABILITY_ALERT_MIN_SCORE: float = 50.0
+    VULNERABILITY_CALIBRATION_STATUS: str = (
+        "Provisional policy thresholds (0-29 Low, 30-49 Moderate, 50-74 High, 75-100 Critical); "
+        "pending longitudinal calibration against completed ministry cohorts."
+    )
+    AUTH_TOKEN_EXPIRE_MINUTES: int = 480
+
     # AI Assistant
     LLM_PROVIDER: str = "mock"  # mock, gemini, openai
     GEMINI_API_KEY: str = ""
