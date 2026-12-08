@@ -1,7 +1,10 @@
-from typing import List, Union
 import json
+import os
+from typing import List, Optional, Union
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 
 
 class Settings(BaseSettings):
@@ -77,3 +80,19 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def resolve_ml_model_dir(model_dir: Optional[str] = None) -> str:
+    """
+    Resolve the ML artifact directory safely regardless of current working directory,
+    while preserving explicit absolute paths or mocked temporary directories in tests.
+    """
+    target = (model_dir if model_dir is not None else settings.ML_MODEL_DIR).strip()
+    if not target:
+        return target
+    if os.path.isabs(target) or os.path.exists(target):
+        return os.path.normpath(target)
+    repo_candidate = os.path.normpath(os.path.join(PROJECT_ROOT, target))
+    if os.path.exists(repo_candidate):
+        return repo_candidate
+    return os.path.normpath(target)
