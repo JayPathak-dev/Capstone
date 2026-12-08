@@ -2,7 +2,8 @@ import os
 import sys
 
 # Ensure root directory is in sys.path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+sys.path.insert(0, PROJECT_ROOT)
 
 import json
 import joblib
@@ -48,10 +49,10 @@ NUMERIC_FEATURES = [
 
 def train_and_evaluate():
     # 1. Load or generate data
-    data_path = "ml/data/processed/training_dataset.csv"
+    data_path = os.path.join(PROJECT_ROOT, "ml/data/processed/training_dataset.csv")
     if not os.path.exists(data_path):
         from ml.scripts.generate_training_data import generate_synthetic_ml_dataset
-        os.makedirs("ml/data/processed", exist_ok=True)
+        os.makedirs(os.path.dirname(data_path), exist_ok=True)
         df = generate_synthetic_ml_dataset(1500)
         df.to_csv(data_path, index=False)
     else:
@@ -141,7 +142,7 @@ def train_and_evaluate():
     # =========================================================================
     # Save Model Artifacts
     # =========================================================================
-    artifacts_dir = "ml/artifacts"
+    artifacts_dir = os.path.join(PROJECT_ROOT, "ml/artifacts")
     os.makedirs(artifacts_dir, exist_ok=True)
 
     joblib.dump(prod_reg, os.path.join(artifacts_dir, "cost_regressor.joblib"))
@@ -184,7 +185,8 @@ def train_and_evaluate():
         json.dump(metadata, f, indent=2)
 
     # Generate Markdown Report
-    os.makedirs("ml/reports", exist_ok=True)
+    reports_dir = os.path.join(PROJECT_ROOT, "ml/reports")
+    os.makedirs(reports_dir, exist_ok=True)
     report_md = f"""# PAIMANA Machine Learning Model Evaluation Report
 **Model Version**: `gbdt-risk-v1.0`
 **Evaluation Date**: `{metadata['trained_at']}`
@@ -216,7 +218,7 @@ def train_and_evaluate():
 - `velocity_ratio`: Early warning signal of contractor deceleration.
 """
 
-    with open("ml/reports/evaluation_report.md", "w") as f:
+    with open(os.path.join(reports_dir, "evaluation_report.md"), "w") as f:
         f.write(report_md)
 
     print("Model training and evaluation completed successfully!")
