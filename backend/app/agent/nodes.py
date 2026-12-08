@@ -808,18 +808,18 @@ def apply_structured_guarantees(state: AssistantGraphState, content: str) -> str
     out = content.strip()
     db_rec = state.get("db_records") or {}
     p = db_rec.get("project_detail")
-    if p and p.get("name") and p["name"].lower() not in out.lower():
+    if p and p.get("name") and p["name"] not in out:
         out = f"### {p['name']} (`{p['code']}`)\n\n{out}"
     va = db_rec.get("vulnerability_assessment")
     if va:
         q_low = (state.get("user_query") or "").lower()
-        if any(k in q_low for k in ["similar projects", "comparable risk"]) and "comparable risk portfolio projects" not in out.lower():
+        if any(k in q_low for k in ["similar projects", "comparable risk"]) and "Comparable Risk Portfolio Projects" not in out:
             comp_lines = "\n".join(
                 f"- **{proj['name']}** (`{proj['code']}`) — {proj['region']} Region | Risk: **{proj['risk_score']:.1f}/100 ({proj['risk_level']})**"
                 for proj in db_rec.get("comparable_projects", [])
             )
             out = f"{out}\n\n### Comparable Risk Portfolio Projects\n{comp_lines or 'No comparable sector projects found.'}"
-        elif any(k in q_low for k in ["previous assessment", "compare", "trend"]) and "vulnerability progression" not in out.lower():
+        elif any(k in q_low for k in ["previous assessment", "compare", "trend"]) and "Vulnerability Progression" not in out:
             trend_line = (
                 f"- **Change vs. Previous Assessment**: {va['previous_score_delta']:+.1f} pts ({va.get('trend_direction')})"
                 if va.get("previous_score_delta") is not None
@@ -829,13 +829,13 @@ def apply_structured_guarantees(state: AssistantGraphState, content: str) -> str
                 f"{out}\n\n### Vulnerability Progression\n"
                 f"- **Current Version**: v{va['assessment_version']} — **{va['overall_score']:.1f}/100 ({va['vulnerability_category']})**\n{trend_line}"
             )
-        elif any(k in q_low for k in ["addressed first", "priority", "recommend"]) and "priority action plan" not in out.lower():
+        elif any(k in q_low for k in ["addressed first", "priority", "recommend"]) and "Priority Action Plan" not in out:
             rec_lines = "\n".join(
                 f"{idx}. **[{rec['priority']}] {rec['title']}** ({rec['dimension']}) — {rec['action']}"
                 for idx, rec in enumerate(va.get("recommendations", [])[:4], start=1)
             )
             out = f"{out}\n\n### Priority Action Plan\n{rec_lines or 'No immediate actions flagged.'}"
-        elif va.get("top_factors") and "top contributing risk factors" not in out.lower():
+        elif va.get("top_factors") and "Top Contributing Risk Factors" not in out:
             factor_lines = "\n".join(
                 f"- #{f['rank']} **{f['factor']}** (+{f['contribution_points']:.1f} pts) — `{f['submitted_field']} = {f['submitted_value']}`"
                 for f in va["top_factors"][:5]
