@@ -27,6 +27,7 @@ Infrastructure mega-projects (highways, rail corridors, metro lines, port expans
 ## 2. Key Capabilities & Features
 
 - **Cost Overrun & Delay Prediction**: Gradient-boosted regression and classification models estimating final project expenditure, cost variance, and schedule slippage in days.
+- **Project Vulnerability Assessment**: Guided 6-step assessment workflow supporting standalone and linked projects across *Proposed*, *Planning*, *Ongoing*, and *Near Completion* stages, with SHAP explainability, stage-aware preliminary rules fallback, versioned history tracking, and audit-ready PDF report export.
 - **0–100 Calibrated Risk Score**: Multi-factor composite risk index categorizing projects into Low, Moderate, High, and Critical bands.
 - **Explainable AI (SHAP & Factor Drivers)**: Transparent breakdown of the primary drivers behind each project's risk score (e.g., physical vs. financial progress gap, overdue milestone count, velocity change).
 - **Automated Early Warning Signals**: Detection rules flagging adverse patterns (e.g., physical stagnation while financial burn increases, milestone dependency bottlenecks).
@@ -99,7 +100,7 @@ Capstone/
 ├── frontend/                     # React + TypeScript + Vite SPA
 │   ├── src/
 │   │   ├── components/           # UI components, layout, charts, badges
-│   │   ├── pages/                # Overview, Explorer, Deep Dive, Risk, Alerts, Benchmarking, AI Assistant, Data
+│   │   ├── pages/                # Overview, Explorer, Deep Dive, Vulnerability Assessment, Risk, Alerts, Benchmarking, AI Assistant, Data, Models, Settings
 │   │   ├── services/             # API client & typed endpoints
 │   │   └── types/                # TypeScript interface definitions
 │   └── package.json
@@ -159,6 +160,7 @@ pip install -r backend/requirements.txt
 ### Step 4: Seed the Database with Realistic Infrastructure Records
 ```bash
 python scripts/seed_database.py
+python ml/scripts/train_vulnerability_models.py
 ```
 
 ### Step 5: Start the Backend Service
