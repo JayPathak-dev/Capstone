@@ -32,7 +32,7 @@ Infrastructure mega-projects (highways, rail corridors, metro lines, port expans
 - **Explainable AI (SHAP & Factor Drivers)**: Transparent breakdown of the primary drivers behind each project's risk score (e.g., physical vs. financial progress gap, overdue milestone count, velocity change).
 - **Automated Early Warning Signals**: Detection rules flagging adverse patterns (e.g., physical stagnation while financial burn increases, milestone dependency bottlenecks).
 - **Similar-Project Peer Benchmarking**: Multi-dimensional distance-matching against historical projects in the same sector, budget tier, and geographic region.
-- **Governed Hybrid Agentic RAG & Voice Assistant**: LangGraph-orchestrated assistant powered by local **Ollama (`qwen2.5:3b`)**, combining structured database tools, existing ML prediction/what-if services, and local FAISS vector search (`sentence-transformers/all-MiniLM-L6-v2`) over uploaded PDF/DOCX/TXT documents, with browser speech-to-text (`en-IN` / `hi-IN`) and read-aloud controls.
+- **Governed Hybrid Agentic RAG & Voice Assistant**: LangGraph `StateGraph`-orchestrated assistant powered by local **Ollama (`qwen2.5:3b`, with optional local fallback model)** and **SSE word-by-word streaming** (`/api/v1/assistant/chat/stream`), combining structured SQLAlchemy tools, ML prediction/what-if services, and persistent **FAISS** vector retrieval (`sentence-transformers/all-MiniLM-L6-v2`) over uploaded PDF/DOCX/TXT documents, formatted GFM Markdown tables, conversation history persistence, and browser voice dictation (`en-IN` / `hi-IN`) + chunked read-aloud (`SpeechSynthesis`).
 - **Data Ingestion & Validation Studio**: CSV upload with dry-run schema validation, anomaly detection, preview table, and transaction-safe commitment.
 - **Resilient Fallback Engine**: If ML weight files are absent, the system transparently utilizes business-calibrated heuristic scoring so the application never crashes.
 
@@ -44,15 +44,16 @@ Infrastructure mega-projects (highways, rail corridors, metro lines, port expans
 flowchart LR
     subgraph Frontend["React 18 + Vite Frontend"]
         UI["Executive Dashboard\n& Project Explorer"]
-        RiskUI["Risk Intelligence\n& Heatmaps"]
-        AlertUI["Early Warning Center\n& Ticker"]
-        ChatUI["Grounded AI Assistant\n& Benchmarking"]
+        RiskUI["Risk Intelligence\n& Vulnerability Assessment"]
+        AlertUI["Early Warning Center\n& Benchmarking"]
+        ChatUI["Hybrid RAG + Voice Assistant\n(SSE Streaming & Docs UI)"]
     end
 
     subgraph Backend["FastAPI REST Backend (/api/v1)"]
-        Router["Validated Endpoints\n(Pydantic v2)"]
+        Router["Validated & SSE Endpoints\n(Pydantic v2)"]
         Svc["Domain Services\n(Projects, Risk, Alerts)"]
-        Tools["Governed Assistant\nTool Execution Layer"]
+        Agent["LangGraph Orchestrator\n& Ollama (Qwen) Client"]
+        RAG["Local RAG Pipeline\n(PDF/DOCX/TXT -> Chunks)"]
     end
 
     subgraph ML["ML & Analytics Engine"]
@@ -61,8 +62,9 @@ flowchart LR
         Fallback["Calibrated Fallback Rules"]
     end
 
-    subgraph Storage["Data Persistence"]
+    subgraph Storage["Data & Vector Persistence"]
         DB[("PostgreSQL / SQLite\n(SQLAlchemy 2.0)")]
+        FAISS[("Persistent FAISS Index\n(all-MiniLM-L6-v2)")]
         Models[("Versioned Artifacts\n(/ml/artifacts)")]
     end
 
@@ -71,9 +73,12 @@ flowchart LR
     AlertUI --> Router
     ChatUI --> Router
     Router --> Svc
+    Router --> Agent
+    Agent --> Svc
+    Agent --> RAG
+    Agent --> ML
     Svc --> DB
-    Svc --> ML
-    Tools --> Svc
+    RAG --> FAISS
     ML --> Models
 ```
 
@@ -89,7 +94,7 @@ flowchart LR
 | **Database ORM** | SQLAlchemy 2.0 | Dual-mode flexibility (SQLite for zero-dependency local dev, PostgreSQL for production), type-safe query expressions. |
 | **Machine Learning**| Scikit-Learn, NumPy, Pandas | Fast tabular inference (<15ms), interpretable tree contributions, proven stability. |
 | **Explainability** | SHAP / Calibrated Feature Drivers | Deconstructs black-box risk scores into actionable percentage contributions for senior decision-makers. |
-| **AI Assistant** | Governed Tool Calling Layer | Provider-agnostic (Mock/Rule-based, Gemini, OpenAI) with strictly verified tool executions. |
+| **AI Assistant & RAG** | LangGraph, Ollama (`qwen2.5:3b`), FAISS, Sentence-Transformers (`all-MiniLM-L6-v2`), SSE, Web Speech API | Privacy-preserving local LLM inference with optional local fallback model, word-by-word streaming, governed tool orchestration, document citation integrity, Markdown table rendering, and Indian-English/Hindi voice interaction. |
 
 ---
 
@@ -99,19 +104,22 @@ flowchart LR
 Capstone/
 ├── frontend/                     # React + TypeScript + Vite SPA
 │   ├── src/
-│   │   ├── components/           # UI components, layout, charts, badges
+│   │   ├── components/           # UI components, layout, charts, Markdown table renderer, RAG docs panel
+│   │   ├── hooks/                # Custom hooks (Web Speech STT & chunked TTS voice assistant)
 │   │   ├── pages/                # Overview, Explorer, Deep Dive, Vulnerability Assessment, Risk, Alerts, Benchmarking, AI Assistant, Data, Models, Settings
-│   │   ├── services/             # API client & typed endpoints
+│   │   ├── services/             # API client, SSE streaming parser & typed endpoints
 │   │   └── types/                # TypeScript interface definitions
 │   └── package.json
 ├── backend/                      # FastAPI Python Application
 │   ├── app/
-│   │   ├── api/routes/           # REST endpoint routers (/api/v1)
+│   │   ├── agent/                # LangGraph StateGraph, nodes, governed tools & Ollama streaming client
+│   │   ├── rag/                  # PDF/DOCX/TXT extractors, chunker, SentenceTransformers & FAISS store
+│   │   ├── api/routes/           # REST & SSE endpoint routers (/api/v1)
 │   │   ├── core/                 # Config, security, logging
 │   │   ├── db/                   # Database engine, session, base models
-│   │   ├── models/               # SQLAlchemy ORM entities
+│   │   ├── models/               # SQLAlchemy ORM entities (projects, alerts, assessments, RAG docs, chats)
 │   │   ├── schemas/              # Pydantic v2 validation models
-│   │   ├── services/             # Domain logic (projects, risk, alerts, assistant)
+│   │   ├── services/             # Domain logic (projects, risk, alerts, streaming assistant)
 │   │   └── ml/                   # ML inference, features, fallback engine
 │   └── requirements.txt
 ├── ml/                           # Machine Learning Training & Pipeline
@@ -137,6 +145,7 @@ Capstone/
 - Python 3.11 or higher
 - Node.js 18+ and npm
 - Git
+- Ollama (for local Qwen LLM inference; optional deterministic fallback works offline)
 
 ### Step 1: Clone the Repository
 ```bash
@@ -148,28 +157,35 @@ cd Capstone
 ```bash
 cp .env.example .env
 ```
+*(Optional: if you want a local fallback model while `qwen2.5:3b` downloads, add `OLLAMA_FALLBACK_MODEL=llama3.2:latest` to `.env`.)*
 
-### Step 3: Setup Backend Virtual Environment & Dependencies
+### Step 3: Start Ollama & Pull the Local LLM
 ```bash
-# Using python3 -m venv or uv
+ollama serve
+ollama pull qwen2.5:3b
+```
+
+### Step 4: Setup Backend Virtual Environment & Dependencies
+```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.txt
 ```
 
-### Step 4: Seed the Database with Realistic Infrastructure Records
+### Step 5: Seed the Database & Train ML Models
 ```bash
 python scripts/seed_database.py
+python ml/scripts/train_models.py
 python ml/scripts/train_vulnerability_models.py
 ```
 
-### Step 5: Start the Backend Service
+### Step 6: Start the Backend Service
 ```bash
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 API Documentation will be live at: `http://localhost:8000/docs`
 
-### Step 6: Start the Frontend Application
+### Step 7: Start the Frontend Application
 In a separate terminal window:
 ```bash
 cd frontend
