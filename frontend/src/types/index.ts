@@ -176,12 +176,115 @@ export interface ChatReferencedProject {
   risk_level: string;
 }
 
+export interface DocumentSource {
+  document_id: string;
+  document_name: string;
+  document_type: string;
+  page_number?: number | null;
+  section_heading?: string | null;
+  excerpt: string;
+  project_id?: string | null;
+  similarity_score: number;
+}
+
+export interface DataReference {
+  source_type: string;
+  label: string;
+  project_id?: string | null;
+  project_code?: string | null;
+  details: Record<string, any>;
+}
+
+export interface PredictionReference {
+  model_name: string;
+  project_id?: string | null;
+  project_code?: string | null;
+  summary: string;
+  metrics: Record<string, any>;
+}
+
 export interface ChatResponse {
   response: string;
+  answer?: string;
   conversation_id: string;
+  project_id?: string | null;
   tools_used: string[];
   referenced_projects: ChatReferencedProject[];
+  sources?: DocumentSource[];
+  data_references?: DataReference[];
+  prediction_references?: PredictionReference[];
   suggested_followups: string[];
+  model?: string;
+  status?: string;
+  intent?: string | null;
+  ollama_available?: boolean;
+}
+
+export interface ConversationMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  sources: DocumentSource[];
+  data_references: DataReference[];
+  prediction_references: PredictionReference[];
+  tools_used: string[];
+  model_name?: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  project_id?: string | null;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationDetail {
+  id: string;
+  title: string;
+  project_id?: string | null;
+  created_at: string;
+  updated_at: string;
+  messages: ConversationMessage[];
+}
+
+export interface RagDocument {
+  id: string;
+  filename: string;
+  file_ext: string;
+  file_size_bytes: number;
+  document_type: string;
+  project_id?: string | null;
+  access_level: string;
+  uploaded_by: string;
+  indexing_status: 'PENDING' | 'INDEXED' | 'OCR_REQUIRED' | 'FAILED';
+  chunk_count: number;
+  page_count: number;
+  error_message?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AssistantStatus {
+  backend_status: string;
+  ollama_connected: boolean;
+  ollama_base_url: string;
+  configured_model: string;
+  model_available: boolean;
+  available_models: string[];
+  embedding_model: string;
+  embedding_available: boolean;
+  vector_store_type: string;
+  vector_store_ready: boolean;
+  total_indexed_vectors: number;
+  total_documents: number;
+  indexed_documents: number;
+  ocr_required_documents: number;
+  failed_documents: number;
+  error_detail?: string | null;
 }
 
 export type ProjectStage = 'Proposed' | 'Planning' | 'Ongoing' | 'Near Completion';

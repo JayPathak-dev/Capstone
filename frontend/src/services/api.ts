@@ -5,6 +5,10 @@ import {
   RiskDetail,
   BenchmarkingData,
   ChatResponse,
+  AssistantStatus,
+  ConversationSummary,
+  ConversationDetail,
+  RagDocument,
   AuthSession,
   VulnerabilityAssessmentInput,
   VulnerabilityAssessmentResponse,
@@ -126,14 +130,199 @@ export async function fetchBenchmarking(
 
 export async function sendAssistantMessage(
   message: string,
-  conversationId?: string
+  conversationId?: string,
+  projectId?: string
 ): Promise<ChatResponse> {
+  const headers = await authHeaders();
   const res = await fetch(`${API_BASE}/assistant/chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, conversation_id: conversationId }),
+    headers,
+    body: JSON.stringify({
+      message,
+      conversation_id: conversationId || undefined,
+      project_id: projectId || undefined,
+    }),
   });
-  if (!res.ok) throw new Error('Failed to get assistant response');
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    throw new Error(errBody.detail || 'Failed to get assistant response');
+  }
+  return res.json();
+}
+
+export async function streamAssistantMessage(
+  message: string,
+  conversationId: string | undefined,
+  projectId: string | undefined,
+  handlers: {
+    onMeta?: (meta: Partial<ChatResponse>) => void;
+    onToken?: (token: string) => void;
+    onReplace?: (content: string) => void;
+    onDone?: (finalRes: ChatResponse) => void;
+  }
+): Promise<ChatResponse> {
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}/assistant/chat/stream`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      message,
+      conversation_id: conversationId || undefined,
+      project_id: projectId || undefined,
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    throw new Error(errBody.detail || 'Failed to stream assistant response');
+  }
+
+  if (!res.body) {
+    return sendAssistantMessage(message, conversationId, projectId);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let finalResponse: ChatResponse | null = null;
+
+  const processBlock = (block: string) => {
+    const lines = block.split('\n');
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const line of lines) {
+      if (line.startsWith('event:')) {
+        eventName = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).trim());
+      }
+    }
+    if (dataLines.length === 0) return;
+    const rawData = dataLines.join('\n');
+    try {
+      const parsed = JSON.parse(rawData);
+      if (eventName === 'meta') {
+        handlers.onMeta?.(parsed);
+      } else if (eventName === 'token' && typeof parsed.token === 'string') {
+        handlers.onToken?.(parsed.token);
+      } else if (eventName === 'replace' && typeof parsed.content === 'string') {
+        handlers.onReplace?.(parsed.content);
+      } else if (eventName === 'done') {
+        finalResponse = parsed as ChatResponse;
+        handlers.onDone?.(finalResponse);
+      }
+    } catch {
+      // ignore malformed SSE chunk
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) {
+      buffer += decoder.decode(value, { stream: true });
+      let idx = buffer.indexOf('\n\n');
+      while (idx !== -1) {
+        const block = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        if (block.trim()) processBlock(block);
+        idx = buffer.indexOf('\n\n');
+      }
+    }
+    if (done) break;
+  }
+
+  if (buffer.trim()) {
+    processBlock(buffer);
+  }
+
+  if (!finalResponse) {
+    throw new Error('Assistant stream ended unexpectedly');
+  }
+  return finalResponse;
+}
+
+export async function fetchAssistantStatus(): Promise<AssistantStatus> {
+  const res = await fetch(`${API_BASE}/assistant/status`);
+  if (!res.ok) throw new Error('Failed to fetch assistant status');
+  return res.json();
+}
+
+export async function fetchConversations(): Promise<ConversationSummary[]> {
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}/assistant/conversations`, { headers });
+  if (!res.ok) throw new Error('Failed to fetch conversation history');
+  return res.json();
+}
+
+export async function fetchConversationDetail(conversationId: string): Promise<ConversationDetail> {
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}/assistant/conversations/${encodeURIComponent(conversationId)}`, {
+    headers,
+  });
+  if (!res.ok) throw new Error('Failed to load conversation');
+  return res.json();
+}
+
+export async function deleteConversation(conversationId: string): Promise<void> {
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}/assistant/conversations/${encodeURIComponent(conversationId)}`, {
+    method: 'DELETE',
+    headers,
+  });
+  if (!res.ok) throw new Error('Failed to delete conversation');
+}
+
+export async function uploadAssistantDocument(params: {
+  file: File;
+  documentType: string;
+  projectId?: string;
+  accessLevel?: string;
+}): Promise<RagDocument> {
+  const tk = await ensureAuthToken();
+  const formData = new FormData();
+  formData.append('file', params.file);
+  formData.append('document_type', params.documentType);
+  if (params.projectId) formData.append('project_id', params.projectId);
+  formData.append('access_level', params.accessLevel || 'PUBLIC_PORTFOLIO');
+
+  const res = await fetch(`${API_BASE}/assistant/documents/upload`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${tk}` },
+    body: formData,
+  });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    throw new Error(errBody.detail || 'Document upload failed');
+  }
+  return res.json();
+}
+
+export async function fetchAssistantDocuments(
+  projectId?: string
+): Promise<{ total: number; items: RagDocument[] }> {
+  const headers = await authHeaders();
+  const query = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+  const res = await fetch(`${API_BASE}/assistant/documents${query}`, { headers });
+  if (!res.ok) throw new Error('Failed to fetch documents');
+  return res.json();
+}
+
+export async function deleteAssistantDocument(documentId: string): Promise<void> {
+  const headers = await authHeaders();
+  const res = await fetch(`${API_BASE}/assistant/documents/${encodeURIComponent(documentId)}`, {
+    method: 'DELETE',
+    headers,
+  });
+  if (!res.ok) throw new Error('Failed to delete document');
+}
+
+export async function reindexAssistantDocument(documentId: string): Promise<RagDocument> {
+  const headers = await authHeaders();
+  const res = await fetch(
+    `${API_BASE}/assistant/documents/${encodeURIComponent(documentId)}/reindex`,
+    { method: 'POST', headers }
+  );
+  if (!res.ok) throw new Error('Failed to re-index document');
   return res.json();
 }
 
