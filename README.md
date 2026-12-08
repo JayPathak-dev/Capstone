@@ -32,7 +32,7 @@ Infrastructure mega-projects (highways, rail corridors, metro lines, port expans
 - **Explainable AI (SHAP & Factor Drivers)**: Transparent breakdown of the primary drivers behind each project's risk score (e.g., physical vs. financial progress gap, overdue milestone count, velocity change).
 - **Automated Early Warning Signals**: Detection rules flagging adverse patterns (e.g., physical stagnation while financial burn increases, milestone dependency bottlenecks).
 - **Similar-Project Peer Benchmarking**: Multi-dimensional distance-matching against historical projects in the same sector, budget tier, and geographic region.
-- **Governed AI Assistant**: Natural-language project assistant utilizing typed backend tool functions to answer queries with zero hallucinations and grounded citations.
+- **Governed Hybrid Agentic RAG & Voice Assistant**: LangGraph-orchestrated assistant powered by local **Ollama (`qwen2.5:3b`)**, combining structured database tools, existing ML prediction/what-if services, and local FAISS vector search (`sentence-transformers/all-MiniLM-L6-v2`) over uploaded PDF/DOCX/TXT documents, with browser speech-to-text (`en-IN` / `hi-IN`) and read-aloud controls.
 - **Data Ingestion & Validation Studio**: CSV upload with dry-run schema validation, anomaly detection, preview table, and transaction-safe commitment.
 - **Resilient Fallback Engine**: If ML weight files are absent, the system transparently utilizes business-calibrated heuristic scoring so the application never crashes.
 
@@ -192,14 +192,23 @@ cd frontend && npm run test
 
 ---
 
-## 8. Docker Deployment
+## 8. Docker Deployment (with PostgreSQL & Ollama Qwen)
 
 ```bash
-docker-compose up --build -d
+# 1. Start PostgreSQL and Ollama containers
+docker compose up -d postgres ollama
+
+# 2. Pull the Qwen 2.5 3B model into the persistent Ollama volume
+docker compose exec ollama ollama pull qwen2.5:3b
+
+# 3. Build and start the PAIMANA backend & frontend container
+docker compose up --build -d paimana-app
 ```
-- Frontend: `http://localhost:3000`
-- Backend API: `http://localhost:8000`
+- Application & API: `http://localhost:8000`
 - API Docs: `http://localhost:8000/docs`
+- Ollama Internal Endpoint (container-to-container): `http://ollama:11434`
+
+See [docs/HYBRID_RAG_ASSISTANT.md](docs/HYBRID_RAG_ASSISTANT.md) for CPU/GPU configuration, smaller Qwen model options, and troubleshooting.
 
 ---
 

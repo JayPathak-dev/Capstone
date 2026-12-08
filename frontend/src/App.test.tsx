@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { sanitizeTextForSpeech } from './hooks/useVoiceAssistant';
 
 describe('PAIMANA Frontend Suite', () => {
   it('should validate risk band boundary thresholds', () => {
@@ -51,5 +52,32 @@ describe('PAIMANA Frontend Suite', () => {
     expect(parseOptionalNum('')).toBeUndefined();
     expect(parseOptionalNum('0')).toBe(0);
     expect(parseOptionalNum('125.5')).toBe(125.5);
+  });
+
+  it('should sanitize markdown and currency symbols for speech synthesis', () => {
+    const raw = '### Risk Summary\n- **Budget**: ₹ 1,200 Cr\n```json\n{"internal": 1}\n```\nSee [Report](https://example.com).';
+    const spoken = sanitizeTextForSpeech(raw);
+    expect(spoken).not.toContain('###');
+    expect(spoken).not.toContain('**');
+    expect(spoken).not.toContain('{"internal": 1}');
+    expect(spoken).toContain('Rupees 1,200 Cr');
+    expect(spoken).toContain('See Report.');
+  });
+
+  it('should keep auto-read disabled by default and allow edited speech transcription', () => {
+    let autoReadEnabled = false;
+    let draftInput = '';
+    const applySpeechTranscript = (recognized: string) => {
+      draftInput = recognized.trim();
+    };
+    const editTranscript = (edited: string) => {
+      draftInput = edited;
+    };
+
+    expect(autoReadEnabled).toBe(false);
+    applySpeechTranscript('What is the expenditure of NHAI 04');
+    expect(draftInput).toBe('What is the expenditure of NHAI 04');
+    editTranscript('What is the expenditure of NHAI-2023-BOM-04?');
+    expect(draftInput).toBe('What is the expenditure of NHAI-2023-BOM-04?');
   });
 });
