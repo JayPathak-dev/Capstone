@@ -20,9 +20,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# Install python dependencies
+# Install python dependencies (including psycopg2-binary if using PostgreSQL)
 COPY backend/requirements.txt ./backend/
-RUN pip install --no-cache-dir -r backend/requirements.txt
+RUN pip install --no-cache-dir -r backend/requirements.txt psycopg2-binary
+
+# Create persistent RAG storage directory
+RUN mkdir -p /app/rag_storage/uploads /app/rag_storage/faiss
 
 # Copy backend, ml, and sample data
 COPY backend/ ./backend/

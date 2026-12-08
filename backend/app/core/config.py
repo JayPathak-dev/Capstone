@@ -46,11 +46,25 @@ class Settings(BaseSettings):
     )
     AUTH_TOKEN_EXPIRE_MINUTES: int = 480
 
-    # AI Assistant
-    LLM_PROVIDER: str = "mock"  # mock, gemini, openai
+    # AI Assistant & Hybrid RAG
+    LLM_PROVIDER: str = "ollama"  # ollama, mock, gemini, openai
     GEMINI_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
-    LLM_MODEL_NAME: str = "gemini-1.5-flash"
+    LLM_MODEL_NAME: str = "qwen2.5:3b"
+
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "qwen2.5:3b"
+    OLLAMA_FALLBACK_MODEL: str = ""
+    OLLAMA_TIMEOUT: int = 120
+    OLLAMA_TEMPERATURE: float = 0.2
+
+    RAG_EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    RAG_CHUNK_SIZE: int = 800
+    RAG_CHUNK_OVERLAP: int = 120
+    RAG_TOP_K: int = 5
+    RAG_VECTOR_STORE: str = "faiss"
+    RAG_STORAGE_DIR: str = "./rag_storage"
+    RAG_MAX_UPLOAD_MB: int = 25
 
     LOG_LEVEL: str = "INFO"
 

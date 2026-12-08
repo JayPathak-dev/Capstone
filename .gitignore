@@ -45,6 +45,7 @@ frontend/coverage/
 *.sqlite3
 data/*.sqlite
 data/*.db
+rag_storage/
 
 # ML model weights and local cached data
 ml/data/raw/*.parquet

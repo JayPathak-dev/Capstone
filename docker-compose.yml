@@ -1,22 +1,112 @@
-version: '3.8'
-
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: paimana-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-paimana}
+      POSTGRES_USER: ${POSTGRES_USER:-paimana_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paimana_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-paimana_user} -d ${POSTGRES_DB:-paimana}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - paimana_internal
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: paimana-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks:
+      - paimana_internal
+    # Uncomment for NVIDIA GPU acceleration:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: paimana-ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:3b}
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "if ollama list | grep -q \"$$OLLAMA_MODEL\"; then
+        echo \"Model $$OLLAMA_MODEL already present in volume.\";
+      else
+        echo \"Pulling $$OLLAMA_MODEL...\";
+        ollama pull \"$$OLLAMA_MODEL\";
+      fi"
+    restart: "no"
+    networks:
+      - paimana_internal
+
   paimana-app:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: paimana-intelligence
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
     ports:
       - "8000:8000"
     environment:
       - ENVIRONMENT=production
       - DEBUG=False
-      - SECRET_KEY=paimana-production-secure-key-sih-2024-2026
-      - DATABASE_URL=sqlite:///./paimana.db
+      - SECRET_KEY=${SECRET_KEY:-paimana-production-secure-key-sih-2024-2026}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-paimana_user}:${POSTGRES_PASSWORD:-paimana_password}@postgres:5432/${POSTGRES_DB:-paimana}
       - CORS_ORIGINS=["http://localhost:8000","http://127.0.0.1:8000","http://localhost:5173"]
+      - LLM_PROVIDER=ollama
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:3b}
+      - OLLAMA_TIMEOUT=${OLLAMA_TIMEOUT:-120}
+      - OLLAMA_TEMPERATURE=${OLLAMA_TEMPERATURE:-0.2}
+      - RAG_EMBEDDING_MODEL=${RAG_EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      - RAG_CHUNK_SIZE=${RAG_CHUNK_SIZE:-800}
+      - RAG_CHUNK_OVERLAP=${RAG_CHUNK_OVERLAP:-120}
+      - RAG_TOP_K=${RAG_TOP_K:-5}
+      - RAG_VECTOR_STORE=${RAG_VECTOR_STORE:-faiss}
+      - RAG_STORAGE_DIR=/app/rag_storage
+    volumes:
+      - paimana_rag_storage:/app/rag_storage
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
       interval: 30s
       timeout: 10s
-      retries: 3
+      retries: 5
+    networks:
+      - paimana_internal
+
+volumes:
+  postgres_data:
+  ollama_data:
+  paimana_rag_storage:
+
+networks:
+  paimana_internal:
+    driver: bridge
