@@ -37,8 +37,10 @@ COPY pyproject.toml ./
 # Copy built frontend assets from stage 1
 COPY --from=frontend-builder /build/dist ./frontend/dist
 
-# Initialize tables & seed initial data
-RUN python scripts/seed_database.py
+# Train ML & vulnerability artifacts and seed initial database
+RUN python ml/scripts/train_models.py && \
+    python ml/scripts/train_vulnerability_models.py && \
+    python scripts/seed_database.py
 
 # Expose port
 EXPOSE 8000

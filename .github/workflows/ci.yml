@@ -23,6 +23,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
+      - name: Train ML & Vulnerability Artifacts
+        run: |
+          python ml/scripts/train_models.py
+          python ml/scripts/train_vulnerability_models.py
+
       - name: Run Backend & ML Tests
         run: |
           pytest backend/tests ml/tests -v --durations=5
