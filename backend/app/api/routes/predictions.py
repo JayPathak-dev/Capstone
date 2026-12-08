@@ -13,7 +13,7 @@ from backend.app.schemas.risk import ProjectRiskDetailResponse, RiskExplanation
 from backend.app.ml.fallback import calculate_calibrated_risk
 from backend.app.ml.inference import predict_project_risk
 from backend.app.services.alerts import scan_and_generate_alerts
-from backend.app.core.config import settings
+from backend.app.core.config import resolve_ml_model_dir
 
 router = APIRouter(tags=["Predictive Analytics & Risk Engine"])
 
@@ -149,7 +149,8 @@ def trigger_prediction(project_id: str, db: Session = Depends(get_db)):
 @router.get("/models/status")
 def get_model_status():
     """Retrieve operational status, metadata, and evaluation metrics of trained ML models."""
-    metadata_path = os.path.join(settings.ML_MODEL_DIR, "baseline_model_metadata.json")
+    model_dir = resolve_ml_model_dir()
+    metadata_path = os.path.join(model_dir, "baseline_model_metadata.json")
     has_artifacts = os.path.exists(metadata_path)
 
     metadata: Dict[str, Any] = {}
@@ -160,7 +161,7 @@ def get_model_status():
         except Exception:
             pass
 
-    vuln_meta_path = os.path.join(settings.ML_MODEL_DIR, "vulnerability_model_metadata.json")
+    vuln_meta_path = os.path.join(model_dir, "vulnerability_model_metadata.json")
     vuln_metadata: Dict[str, Any] = {}
     if os.path.exists(vuln_meta_path):
         try:

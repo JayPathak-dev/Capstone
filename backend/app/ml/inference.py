@@ -5,7 +5,7 @@ import joblib
 import pandas as pd
 import numpy as np
 
-from backend.app.core.config import settings
+from backend.app.core.config import resolve_ml_model_dir
 from backend.app.ml.fallback import calculate_calibrated_risk
 
 _COST_MODEL = None
@@ -17,10 +17,11 @@ _METADATA = None
 def load_models():
     """Load serialized ML pipelines from artifacts directory if present."""
     global _COST_MODEL, _DELAY_MODEL, _DELAY_DAYS_MODEL, _METADATA
-    cost_path = os.path.join(settings.ML_MODEL_DIR, "cost_regressor.joblib")
-    delay_path = os.path.join(settings.ML_MODEL_DIR, "delay_classifier.joblib")
-    delay_days_path = os.path.join(settings.ML_MODEL_DIR, "delay_days_regressor.joblib")
-    meta_path = os.path.join(settings.ML_MODEL_DIR, "baseline_model_metadata.json")
+    model_dir = resolve_ml_model_dir()
+    cost_path = os.path.join(model_dir, "cost_regressor.joblib")
+    delay_path = os.path.join(model_dir, "delay_classifier.joblib")
+    delay_days_path = os.path.join(model_dir, "delay_days_regressor.joblib")
+    meta_path = os.path.join(model_dir, "baseline_model_metadata.json")
 
     if os.path.exists(cost_path) and os.path.exists(delay_path):
         try:
