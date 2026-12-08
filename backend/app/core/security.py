@@ -109,6 +109,21 @@ def get_current_user(
     return verify_access_token(credentials.credentials)
 
 
+def get_optional_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> Optional[AuthenticatedUser]:
+    """Return authenticated user if Bearer token is provided; None if anonymous."""
+    if credentials is None:
+        return None
+    if credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication scheme.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return verify_access_token(credentials.credentials)
+
+
 def require_roles(allowed_roles: Sequence[str]):
     """FastAPI dependency enforcing role-based authorization."""
     allowed_set = set(allowed_roles)

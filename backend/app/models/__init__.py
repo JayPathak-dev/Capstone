@@ -10,6 +10,12 @@ from backend.app.models.vulnerability import (
     VulnerabilityAssessmentResult,
     VulnerabilityRecommendation,
 )
+from backend.app.models.assistant_models import (
+    AssistantConversation,
+    AssistantMessage,
+    RagDocument,
+    RagDocumentChunk,
+)
 
 __all__ = [
     "Project",
@@ -22,4 +28,8 @@ __all__ = [
     "VulnerabilityAssessmentFeature",
     "VulnerabilityAssessmentResult",
     "VulnerabilityRecommendation",
+    "AssistantConversation",
+    "AssistantMessage",
+    "RagDocument",
+    "RagDocumentChunk",
 ]

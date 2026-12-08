@@ -37,6 +37,7 @@ def init_db():
     import backend.app.models.alert  # noqa
     import backend.app.models.audit_log  # noqa
     import backend.app.models.vulnerability  # noqa
+    import backend.app.models.assistant_models  # noqa
     Base.metadata.create_all(bind=engine)
 
 
