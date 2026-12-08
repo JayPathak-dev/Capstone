@@ -18,8 +18,8 @@
 
 \begin{document}
 
-\title{PAIMANA: An Explainable Machine Learning and Governed Decision Intelligence Framework for Infrastructure Project Cost Overrun and Schedule Delay Early Warning\\
-{\footnotesize \textsuperscript{*}Smart India Hackathon SIH26103 Technical Research Monograph}
+\title{PAIMANA: An Explainable Machine Learning, Stage-Aware Vulnerability Assessment, and Hybrid Agentic RAG Platform for Infrastructure Early Warning\\
+{\footnotesize \textsuperscript{*}Smart India Hackathon SIH26103 Technical Research Paper}
 }
 
 \author{
@@ -51,49 +51,49 @@ rishav@ieee.org}
 \maketitle
 
 \begin{abstract}
-Public infrastructure mega-projects constitute the strategic foundation of national economic competitiveness, regional connectivity, and citizen welfare. However, across international jurisdictions and domestic administrative portfolios, capital works routinely succumb to systemic cost overruns (frequently 20\% to 70\% above initial estimates) and protracted implementation delays spanning quarters or decades. Conventional project monitoring portals, exemplified by legacy PAIMANA administrative ledgers, operate as retrospective record-keeping repositories; they capture static financial disbursements and self-reported physical milestones long after compounding anomalies have irreparably derailed project baselines. 
+Large public infrastructure works---highways, railways, metro corridors, ports, and power grids---carry the fiscal weight of national growth, yet they routinely run over budget by 20\% to 70\% and slip quarters or years past their sanctioned schedules. Most government monitoring portals, including conventional PAIMANA tracking ledgers, record expenditures and physical milestones only after an imbalance has already locked in delay. When a ledger finally shows 80\% budget burn against 42\% site progress, contractual disputes or land bottlenecks have usually been building for months.
 
-To address this critical governance deficit, this paper presents \textbf{PAIMANA Intelligence}, an integrated, explainable, and production-validated decision intelligence platform engineered for Smart India Hackathon problem statement SIH26103. Our contributions encompass: (i) a leak-free temporal feature engineering framework that computes leading distress indicators, including the Physical-to-Financial Velocity Ratio (PFVR) and Milestone Fragility Indices; (ii) an ensemble of HistGradientBoosting regressors and calibrated probabilistic classifiers forecasting final capital escalation and critical timeline slippages ($>60$ days); (iii) a mathematically calibrated 0--100 Composite Vulnerability Risk Index; (iv) localized TreeSHAP explainability attributing mathematical risk factors to actionable engineering remedies; (v) an empirical multi-attribute peer benchmarking engine; and (vi) a strictly governed conversational intelligence layer operating exclusively over parameterized read-only analytical tools, entirely eliminating Large Language Model (LLM) hallucinations and SQL injection attack vectors. 
+This paper presents \textbf{PAIMANA Intelligence}, a full-stack decision support system built for Smart India Hackathon problem statement SIH26103. The platform extends historical ledger tracking across six connected layers: (i) leak-free temporal feature engineering bounded at cutoff $T$, highlighted by the Physical-to-Financial Velocity Ratio (PFVR) and Milestone Fragility Index (MFI); (ii) \texttt{HistGradientBoosting} regressors and classifiers predicting capital cost escalation, critical delay ($>60$ days), and slippage duration; (iii) a standalone and portfolio-linkable 6-step \textbf{Project Vulnerability Assessment} module with stage-aware gating (\textit{Proposed}, \textit{Planning}, \textit{Ongoing}, and \textit{Near Completion}), explicit zero-vs-missing input handling, and interventional Shapley / TreeSHAP explanations; (iv) automated duplicate-suppressed early warning alerts and peer benchmarking; (v) a 10-node \textbf{LangGraph Hybrid Agentic RAG} assistant combining parameterized SQLAlchemy queries, local \textbf{FAISS} vector search (\texttt{all-MiniLM-L6-v2}) over uploaded PDF/DOCX/TXT engineering reports, ML what-if simulations, local \textbf{Ollama} inference (\texttt{qwen2.5:3b} with configurable local fallback), token-by-token Server-Sent Events (SSE) streaming, and Indian-English/Hindi browser voice interaction; and (vi) a deterministic fallback engine paired with a warm-white and forest-green civic workspace.
 
-Evaluated across an infrastructure portfolio spanning transportation, railways, urban mass transit, energy, and water grids, our predictive models achieve an $R^2$ of 0.892 with a Mean Absolute Error of 190.69 crore INR for cost overrun estimation, and an Area Under the ROC Curve (ROC-AUC) of 0.998 ($F_1 = 0.975$) for critical delay classification. Sub-15 millisecond single-project inference latency and a deterministic fail-safe fallback architecture establish the operational viability of PAIMANA as a national-scale public sector decision support system.
+Across a 1,500-project evaluation corpus, the predictive cost regressor achieves a Mean Absolute Error (MAE) of 190.69 crore INR ($R^2 = 0.892$ under 5-fold validation), the schedule delay classifier attains 0.998 ROC-AUC, and the ongoing-stage vulnerability classifiers reach 0.980 ROC-AUC for cost overrun risk and 1.000 ROC-AUC on rule-defined milestone failure labels. End-to-end validation passes 25 backend/ML automated tests and 6 frontend unit checks, with sub-15\,ms tabular inference latency and graceful offline behavior when local LLM services are absent.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Infrastructure Analytics, Predictive Modeling, Cost Overrun Estimation, Schedule Delay Early Warning, Explainable AI (XAI), TreeSHAP, Governed LLM Agents, Megaproject Governance.
+Infrastructure Analytics, Cost Overrun Prediction, Vulnerability Assessment, Explainable AI (SHAP), Hybrid Agentic RAG, LangGraph, FAISS, Ollama, Megaproject Governance.
 \end{IEEEkeywords}
 
 \section{Introduction}
-\IEEEPARstart{M}{ega-infrastructure} developments---ranging from multi-lane access-controlled expressways and dedicated rail freight links to urban metro transit corridors, regional piped drinking water schemes, and ultra-mega solar parks---represent the single largest commitment of public fiscal resources in emerging economies. In India, under visionary capital expenditure frameworks including the National Infrastructure Pipeline (NIP) and PM GatiShakti, trillions of rupees are mobilized annually to modernize logistics and municipal utilities. 
+\IEEEPARstart{L}{arge} public infrastructure projects---access-controlled expressways, dedicated rail freight links, metro transit networks, piped drinking water schemes, and utility-scale solar parks---absorb a substantial share of public capital expenditure. Under national initiatives such as India's National Infrastructure Pipeline (NIP) and PM GatiShakti, central and state agencies manage hundreds of concurrent capital works worth trillions of rupees.
 
-Yet, international empirical scholarship demonstrates that infrastructure procurement is plagued globally by what Oxford scholar Bent Flyvbjerg termed the ``Iron Law of Megaprojects'': \textit{over budget, over time, under benefits, over and over again} \cite{b1}. In the Indian domestic landscape, official periodic data released by the Infrastructure and Project Monitoring Division (IPMD) of the Ministry of Statistics and Programme Implementation (MoSPI) underscores the severity of this structural vulnerability: out of approximately 1,800 monitored central sector projects costing INR 150 crore and above, between 40\% and 55\% persistently report severe execution delays, with aggregate anticipated cost escalation exceeding several lakh crores \cite{b2}.
+Empirical studies consistently show that civil megaprojects rarely fail by surprise; rather, they follow what Flyvbjerg calls the ``Iron Law of Megaprojects'': \textit{over budget, over time, under benefits, over and over again} \cite{b1}. Within India's central sector portfolio monitored by the Infrastructure and Project Monitoring Division (IPMD) of MoSPI, 40\% to 55\% of projects above INR 150 crore regularly experience schedule slippages alongside heavy cost escalations \cite{b2}.
 
-\subsection{Shortcomings of Current Monitoring Paradigms}
-Existing monitoring tools, including legacy PAIMANA management information systems and state-level Online Project Monitoring Systems (OPMS), serve primarily as administrative ledgers. They catalog accounting transactions, invoice settlements, physical inspection certificates, and contractor compliance filings. While administratively necessary, these systems suffer from four systemic shortcomings:
+\subsection{Shortcomings of Current Monitoring Systems}
+Administrative portals such as legacy PAIMANA and state Online Project Monitoring Systems (OPMS) do essential bookkeeping: they store sanctioned outlays, monthly contractor invoices, physical inspection notes, and milestone dates. For proactive engineering oversight, however, four practical gaps remain:
 \begin{enumerate}
-    \item \textbf{Lagging, Retrospective Orientation}: Ledgers report what has already transpired. When a project officer observes that 80\% of the financial sanction has been disbursed while physical progress remains stalled at 42\%, the underlying procurement deadlock, contractual dispute, or environmental hurdle has typically been festering for months.
-    \item \textbf{Siloed Analytical Signals}: Financial expenditure tracking, engineering Work Breakdown Structure (WBS) progress, land acquisition clearances, and legal encumbrances are managed in disconnected departmental silos, preventing holistic risk synthesis.
-    \item \textbf{Opaque Composite Indices}: Where risk metrics exist, they frequently rely on arbitrary heuristic formulas or uncalibrated weights that fail to explain \textit{why} a project is failing or what concrete mitigation must be deployed.
-    \item \textbf{Cognitive Overload in Portfolio Monitoring}: Senior administrative authorities (e.g., Ministry Secretaries, Chief Engineers, and Public Accounts Committees) must supervise hundreds of concurrent works without predictive prioritization, leading to decision fatigue and diluted executive scrutiny.
+    \item \textbf{Retrospective Reporting Lag}: Ledgers document events after money has already been spent. By the time a review committee flags an 80\% budget draw against 42\% physical progress, contractor slowdown or clearance bottlenecks have typically been compounding for months.
+    \item \textbf{Fragmented Project Context}: Quantitative expenditure numbers live in SQL tables, while Detailed Project Reports (DPRs), forest clearances, and site inspection notes remain buried in unstructured PDF and DOCX attachments.
+    \item \textbf{Opaque Risk Numbers \& Sparse Inputs}: Uncalibrated heuristics cannot separate genuine zero-expenditure stages from missing reporting fields, nor can they score proposed pre-construction works honestly when historical execution metrics do not yet exist.
+    \item \textbf{Review Bottlenecks for Decision Makers}: Senior secretaries and project directors oversee dozens of heterogeneous works and need concise, evidence-cited explanations rather than raw spreadsheet dumps.
 \end{enumerate}
 
-\subsection{Research Objectives \& Guiding Questions}
-To address Smart India Hackathon problem statement SIH26103, this study designs, develops, and empirically evaluates \textbf{PAIMANA Intelligence}. Our investigation is anchored by four fundamental research questions:
+\subsection{Research Objectives}
+To address Smart India Hackathon problem statement SIH26103, this work investigates four core questions:
 \begin{itemize}
-    \item \textbf{RQ1 (Predictive Fidelity)}: Can machine learning models operating solely on historical project baselines and verified temporal reporting logs accurately forecast capital escalation and timeline slippages months prior to contractual commissioning deadlines?
-    \item \textbf{RQ2 (Temporal Integrity)}: How can dynamic leading indicators---such as the decoupling between financial burn velocity and physical asset realization---be mathematically formulated without introducing temporal target leakage?
-    \item \textbf{RQ3 (Explainable Actionability)}: Can game-theoretic feature attribution (TreeSHAP) translate complex non-linear ensemble predictions into transparent, defensible corrective actions suitable for public sector project directors?
-    \item \textbf{RQ4 (Governed Intelligence)}: How can natural-language conversational assistants synthesize multi-project intelligence without hallucinating fiscal figures or exposing transactional databases to arbitrary injection vulnerabilities?
+    \item \textbf{RQ1 (Predictive Accuracy Without Leakage)}: Can gradient-boosted ensembles trained solely on observables available before cutoff $T$ forecast capital overruns and schedule delays ahead of commissioning deadlines?
+    \item \textbf{RQ2 (Stage-Aware Vulnerability Scoring)}: How can an assessment engine handle both active execution works (using ML and Shapley attributions) and early-stage proposed or sparse projects without inventing zero-imputed metrics?
+    \item \textbf{RQ3 (Explainable Corrective Guidance)}: Can local Shapley values and policy rules turn black-box probabilities into concrete actions aligned with agency roles and PDF audit reports?
+    \item \textbf{RQ4 (Governed Hybrid RAG \& Voice Access)}: Can a local LLM orchestrated through typed state graphs combine structured SQL metrics, unstructured engineering documents, and ML simulations without exposing databases to SQL injection or cloud data leakage?
 \end{itemize}
 
 \subsection{Principal Contributions}
-In addressing these questions, this paper makes the following engineering and academic contributions:
+The platform implemented and verified in this work delivers six concrete contributions:
 \begin{itemize}
-    \item \textbf{Formulation of Leak-Free Temporal Features}: We formalize a comprehensive mathematical feature space strictly bounded by temporal observation cutoff $T$, introducing novel leading distress signals including the Physical-to-Financial Velocity Ratio (PFVR) and Milestone Fragility Indices.
-    \item \textbf{Dual-Objective Predictive Architecture}: We train and validate an optimized \texttt{HistGradientBoosting} framework delivering continuous cost overrun regression (minimizing heavy-tailed absolute error loss) and calibrated binary schedule delay classification ($>60$ days).
-    \item \textbf{Composite Vulnerability Index \& Resilient Fallback}: We introduce a continuous 0--100 vulnerability score combining model probabilities, physical-financial gaps, and milestone bottlenecks, paired with a deterministic heuristic fallback engine ensuring 100\% operational uptime during model registry cold starts.
-    \item \textbf{Transparent TreeSHAP Explainability}: We bridge the gap between machine learning predictions and executive intervention by translating local Shapley values into humanized root-cause explanations and prioritized engineering directives.
-    \item \textbf{Governed Conversational Intelligence}: We develop a provider-agnostic AI assistant architecture restricted to deterministic, typed, read-only Python tool executions, guaranteeing zero hallucinations, zero unauthorized data modifications, and zero ungrounded financial claims.
-    \item \textbf{Full-Stack Production Implementation}: We construct and open-source a production-quality enterprise platform comprising a React 18 / TypeScript / Tailwind CSS dashboard, a high-throughput asynchronous FastAPI gateway, SQLAlchemy 2.0 ORM persistence, and comprehensive test suites.
+    \item \textbf{Leak-Free Temporal Feature Space}: Formalized cutoff-bounded features capturing financial-physical velocity decoupling (PFVR) and critical-path milestone fragility (MFI).
+    \item \textbf{Gradient-Boosted Prediction \& Resilient Fallback}: \texttt{HistGradientBoosting} regressors and classifiers paired with path-safe model artifact resolution and deterministic fallback scoring when weights are missing.
+    \item \textbf{Stage-Aware Project Vulnerability Assessment}: A 6-step assessment workflow spanning \textit{Proposed}, \textit{Planning}, \textit{Ongoing}, and \textit{Near Completion} stages with RBAC controls, versioned reassessment history, sector benchmarking, duplicate-suppressed alerts, and PDF report export.
+    \item \textbf{Local Shapley \& Policy Explainability}: \texttt{TreeSHAP} attribution with vectorized interventional permutation Shapley fallback when native \texttt{shap} binaries are unavailable.
+    \item \textbf{Hybrid Agentic RAG \& Streaming Voice Assistant}: A 10-node LangGraph \texttt{StateGraph} backed by local Ollama (\texttt{qwen2.5:3b} and configurable local fallback), persistent FAISS indexing (\texttt{all-MiniLM-L6-v2}), Server-Sent Events (SSE) word-by-word streaming, Markdown table rendering, and Indian-English/Hindi browser speech controls.
+    \item \textbf{Containerized Production Stack}: FastAPI, SQLAlchemy 2.0 (SQLite/PostgreSQL), React 18/TypeScript in a light-mode warm-white and forest-green civic workspace, Docker Compose multi-service orchestration, and CI pipelines that rebuild ML weights cleanly on Linux runners.
 \end{itemize}
 
 \section{Related Work \& Theoretical Foundations}
@@ -124,14 +124,14 @@ Public sector algorithmic systems face strict legal, audit, and explainability m
 
 Lundberg and Lee \cite{b12} introduced SHAP (SHapley Additive exPlanations), unifying cooperative game theory with machine learning interpretability. SHAP computes the marginal contribution of each feature across all possible feature subsets, guaranteeing desirable theoretical properties including efficiency, symmetry, and monotonicity. In civil engineering literature, XAI remains critically underutilized; monitoring portals frequently display static charts without mathematical attribution. In this work, we integrate TreeSHAP directly into the risk inference pipeline, decomposing model predictions into intuitive percentage contributions and prescriptive engineering directives.
 
-\subsection{Governed Conversational Agents vs. Unconstrained LLMs}
-The emergence of generative Large Language Models (LLMs) has revolutionized conversational data exploration \cite{b13}. However, deploying unconstrained LLMs directly against sensitive public infrastructure databases presents fatal security and reliability risks:
+\subsection{Governed Hybrid Agents, Local RAG, and Constrained Tooling}
+Generative Large Language Models (LLMs) have changed how analysts query organizational data \cite{b13}, yet sending public-sector project data to external cloud APIs or letting an unconstrained model write raw SQL introduces severe governance risks:
 \begin{itemize}
-    \item \textbf{Confabulation and Hallucination}: LLMs generate plausible yet entirely fabricated financial figures, dates, and contractor performance ratings \cite{b14}.
-    \item \textbf{SQL Injection \& Corruption}: Direct Text-to-SQL paradigms are vulnerable to prompt injection, schema leaking, and destructive SQL execution (e.g., unintended \texttt{DROP} or \texttt{UPDATE} queries) \cite{b15}.
-    \item \textbf{Resource Exhaustion}: Unconstrained queries can initiate unbounded table scans and full Cartesian joins, causing database Denial-of-Service (DoS).
+    \item \textbf{Fabricated Numbers}: Unchecked text generation invents plausible but false sanction totals, dates, and contractor scores \cite{b14}.
+    \item \textbf{SQL Injection \& Schema Exposure}: Text-to-SQL prompts remain vulnerable to prompt injection and unintended destructive queries \cite{b15}.
+    \item \textbf{Document Evidence Gaps}: Pure database bots miss critical engineering context locked inside DPR PDFs, clearance letters, and inspection reports.
 \end{itemize}
-To eliminate these failure modes, contemporary research emphasizes Tool-Augmented LLMs and the ReAct (Reasoning and Acting) framework \cite{b16}. In this paradigm, the LLM acts solely as an orchestrator, bound strictly to invoke typed, validated, and read-only tool functions. PAIMANA operationalizes this governed architecture, ensuring all assistant answers cite verified database records.
+Retrieval-Augmented Generation (RAG) grounds model outputs in retrieved document chunks using dense semantic embeddings \cite{b21,b22}, while Tool-Augmented ReAct orchestration restricts database interaction to typed Python tool boundaries \cite{b16}. PAIMANA pairs both approaches inside a deterministic LangGraph state machine backed by local Ollama inference and FAISS vector retrieval, keeping sensitive project records on premise.
 
 \section{Problem Formulation \& Feature Space Mathematics}
 
@@ -249,77 +249,70 @@ where $w_j$ is the critical-path weight of milestone $j$. A high MFI indicates t
 \section{System Architecture \& End-to-End Engineering}
 
 \subsection{Decoupled Modular Architecture}
-The PAIMANA Intelligence platform is architected as an enterprise-grade modular monolith, illustrated in Fig.~\ref{fig_architecture}. This architectural pattern avoids the network serialization overhead, eventual consistency complexities, and multi-service failure modes of distributed microservices, while maintaining clean separation of concerns across presentation, business logic, persistence, and machine learning inference.
+PAIMANA Intelligence follows a modular monolith layout (Fig.~\ref{fig_architecture}), keeping API routing, domain rules, database persistence, ML scoring, FAISS vector indexing, and LangGraph orchestration cleanly separated inside a single deployable backend service paired with containerized PostgreSQL and Ollama services.
 
 \begin{figure*}[htbp]
 \centering
 \begin{tikzpicture}[
-    box/.style={draw=black!70, rounded corners=3pt, fill=blue!5, text width=3.8cm, text centered, minimum height=1.1cm, font=\footnotesize},
-    srvbox/.style={draw=black!70, rounded corners=3pt, fill=teal!10, text width=3.4cm, text centered, minimum height=0.9cm, font=\scriptsize},
+    box/.style={draw=black!70, rounded corners=3pt, fill=green!5, text width=5.4cm, text centered, minimum height=1.05cm, font=\footnotesize},
+    srvbox/.style={draw=black!70, rounded corners=3pt, fill=teal!8, text width=3.1cm, text centered, minimum height=0.95cm, font=\scriptsize},
     dbbox/.style={draw=black!70, cylinder, shape border rotate=90, aspect=0.25, fill=yellow!10, text width=2.4cm, text centered, minimum height=1.0cm, font=\scriptsize},
     arrow/.style={thick, ->, >=stealth}
 ]
 
 % Client Layer
-\node[box, fill=purple!10] (client) at (0, 3.8) {\textbf{Client Presentation Layer}\\React 18, TypeScript, Vite, Tailwind CSS, Recharts};
+\node[box, fill=green!8, text width=9.2cm] (client) at (0, 3.8) {\textbf{Warm-White Civic Client (React 18, TypeScript, Vite, Tailwind CSS)}\\Portfolio Analytics, 6-Step Vulnerability Assessment, SSE Streaming Chat, Web Speech Voice UI};
 
 % API Gateway
-\node[box, fill=blue!10, text width=6.5cm] (gateway) at (0, 2.2) {\textbf{FastAPI REST Gateway (/api/v1)}\\Pydantic v2 Validation, CORS, Auth, Request Logging};
+\node[box, fill=blue!6, text width=7.6cm] (gateway) at (0, 2.2) {\textbf{FastAPI REST \& SSE Gateway (/api/v1)}\\Pydantic v2 Validation, RBAC Auth, CSV Import, PDF Reports, Token Streaming};
 
 % Core Services
-\node[srvbox] (proj_svc) at (-5.5, 0.4) {\textbf{Project Service}\\CRUD, Filtering, WBS};
-\node[srvbox] (risk_svc) at (-1.8, 0.4) {\textbf{Risk Engine}\\HistGBDT \& Fallback};
-\node[srvbox] (alert_svc) at (1.8, 0.4) {\textbf{Alert Service}\\Anomaly Detection};
-\node[srvbox] (asst_svc) at (5.5, 0.4) {\textbf{AI Assistant}\\Governed Tool Calling};
+\node[srvbox] (proj_svc) at (-6.0, 0.4) {\textbf{Portfolio \& Alerts}\\Projects, Benchmarks, Anomaly Rules};
+\node[srvbox] (vuln_svc) at (-2.0, 0.4) {\textbf{Vulnerability Engine}\\HistGBDT, SHAP, Rules Fallback};
+\node[srvbox] (agent_svc) at (2.0, 0.4) {\textbf{LangGraph Agent}\\10-Node Hybrid RAG \& Citation Guard};
+\node[srvbox] (rag_svc) at (6.0, 0.4) {\textbf{Local RAG Pipeline}\\PDF/DOCX Extraction \& MiniLM Chunker};
 
-% Tools Layer
-\node[srvbox, fill=orange!10, text width=3.6cm] (tools) at (5.5, -1.2) {\textbf{Governed Tool Layer}\\$\text{get\_details}(), \text{list\_high\_risk}()$\\$\text{get\_milestones}(), \text{get\_alerts}()$};
-
-% Persistence
-\node[dbbox] (db) at (-1.8, -2.4) {\textbf{PostgreSQL / SQLite}\\SQLAlchemy 2.0 ORM};
-\node[dbbox, fill=green!10] (artifacts) at (1.8, -2.4) {\textbf{Model Registry}\\Joblib Artifacts \& Metadata};
+% Runtime Engines / Storage
+\node[dbbox] (db) at (-5.2, -2.1) {\textbf{PostgreSQL / SQLite}\\SQLAlchemy 2.0 ORM};
+\node[dbbox, fill=green!10] (artifacts) at (-1.7, -2.1) {\textbf{Model Registry}\\Joblib Pipelines \& JSON};
+\node[dbbox, fill=orange!10] (ollama) at (1.8, -2.1) {\textbf{Ollama Runtime}\\Local Qwen 2.5 (3B) / Fallback};
+\node[dbbox, fill=purple!8] (faiss) at (5.3, -2.1) {\textbf{FAISS Vector Store}\\384-d IndexFlatIP + RBAC};
 
 % Connections
 \draw[arrow] (client) -- (gateway);
 \draw[arrow] (gateway) -| (proj_svc);
-\draw[arrow] (gateway) -| (risk_svc);
-\draw[arrow] (gateway) -| (alert_svc);
-\draw[arrow] (gateway) -| (asst_svc);
+\draw[arrow] (gateway) -| (vuln_svc);
+\draw[arrow] (gateway) -| (agent_svc);
+\draw[arrow] (gateway) -| (rag_svc);
 
-\draw[arrow] (asst_svc) -- (tools);
-\draw[arrow] (tools) |- (gateway);
-
-\draw[arrow] (proj_svc) |- (db);
-\draw[arrow] (risk_svc) -- (db);
-\draw[arrow] (risk_svc) -- (artifacts);
-\draw[arrow] (alert_svc) |- (db);
+\draw[arrow] (proj_svc) -- (db);
+\draw[arrow] (vuln_svc) -- (db);
+\draw[arrow] (vuln_svc) -- (artifacts);
+\draw[arrow] (agent_svc) -- (ollama);
+\draw[arrow] (agent_svc) -- (db);
+\draw[arrow] (agent_svc) -- (vuln_svc);
+\draw[arrow] (agent_svc) -- (faiss);
+\draw[arrow] (rag_svc) -- (faiss);
+\draw[arrow] (rag_svc) -- (db);
 
 \end{tikzpicture}
-\caption{End-to-End High-Level System Architecture of PAIMANA Intelligence.}
+\caption{End-to-End Modular Architecture of PAIMANA Intelligence with Vulnerability Assessment and Hybrid Agentic RAG.}
 \label{fig_architecture}
 \end{figure*}
 
 \subsection{Relational Data Modeling \& Persistence Integrity}
-The persistence layer utilizes SQLAlchemy 2.0 with a dual-database driver strategy: zero-dependency SQLite for immediate local evaluation and containerized PostgreSQL for production deployments. Tables are normalized with cascading foreign keys:
+The persistence layer uses SQLAlchemy 2.0 across SQLite (zero-setup local workflows) and PostgreSQL (Docker production deployments), organizing records across four logical groups:
 \begin{itemize}
-    \item \texttt{projects}: Primary sanctions, administrative revisions, current progress percentages, and denormalized risk score caches.
-    \item \texttt{progress\_updates}: Temporal time-series of monthly progress logs, voucher expenditure disbursements, and field bottlenecks.
-    \item \texttt{milestones}: Work breakdown structure deliverables, target completion dates, actual completion dates, and status check-offs.
-    \item \texttt{risk\_assessments}: Immutable log of machine learning evaluations, predicted delay days, probabilities, and JSON feature attribution payloads.
-    \item \texttt{alerts}: Early warning notifications with severity classifications, empirical trigger evidence, recommended remedies, and resolution timestamps.
-    \item \texttt{audit\_logs}: Administrative mutation tracking for security compliance.
+    \item \textbf{Core Portfolio Tables}: \texttt{projects}, \texttt{progress\_updates}, \texttt{milestones}, \texttt{risk\_assessments}, \texttt{alerts}, and \texttt{audit\_logs}.
+    \item \textbf{Vulnerability Assessment Tables}: \texttt{vulnerability\_assessments}, \texttt{vulnerability\_assessment\_features} (explicitly preserving missingness vs.\ zero values), \texttt{vulnerability\_assessment\_results} (dimension scores, probabilities, SHAP JSON, and sector benchmarks), and \texttt{vulnerability\_recommendations}.
+    \item \textbf{Assistant \& RAG Tables}: \texttt{assistant\_conversations}, \texttt{assistant\_messages} (persisting citations, tool traces, and user isolation), \texttt{rag\_documents} (indexing status and RBAC access level), and \texttt{rag\_document\_chunks}.
 \end{itemize}
 
-\subsection{High-Throughput Asynchronous Gateway}
-The backend application layer is built with FastAPI running on Uvicorn ASGI workers. Data serialization and payload validation are handled by Pydantic v2, which compiles schemas into optimized C/Rust binaries, achieving over 10,000 requests per second with sub-5 millisecond serialization overhead. The API exposes RESTful endpoints under the `/api/v1` namespace, including `/projects`, `/analytics`, `/alerts`, `/benchmarking`, and `/assistant`.
+\subsection{REST \& Streaming API Gateway}
+Built on FastAPI, Uvicorn ASGI workers, and Pydantic v2 validation, the backend exposes `/api/v1` endpoints for `/projects`, `/analytics`, `/alerts`, `/benchmarking`, `/vulnerability` (assess, list, detail, reassess, history, PDF report), and `/assistant` (`/chat`, `/chat/stream` Server-Sent Events, `/status`, `/conversations`, and `/documents`).
 
-\subsection{Modern Frontend Interface Design}
-The user interface is engineered with React 18, TypeScript, and Tailwind CSS, bundled with Vite for near-instant Hot Module Replacement. Key architectural features include:
-\begin{itemize}
-    \item \textbf{Type-Safe State Management}: Shared TypeScript interfaces mirror backend Pydantic schemas, eliminating runtime type errors.
-    \item \textbf{High-Density Information Architecture}: Executive dashboards present complex multi-dimensional risk scores, progress curves, and alert queues without cognitive clutter.
-    \item \textbf{Interactive Visual Analytics}: Recharts-powered interactive visualizations provide instant drill-downs from national portfolio summaries to specific milestone delays.
-\end{itemize}
+\subsection{Warm-White Civic Interface \& Streaming UX}
+The React 18 / TypeScript frontend uses a warm-white (\texttt{\#F8F8F2}), surface white (\texttt{\#FFFFFF}), forest-green sidebar (\texttt{\#174D3A}), and muted sage (\texttt{\#E8EFE5}, \texttt{\#AFC7AD}) palette designed for extended analytical sessions. Key interface modules include the 6-step Project Vulnerability Assessment wizard and diagnostics dashboard, the Knowledge Base upload panel with \texttt{OCR\_REQUIRED} status badges, an SSE client streaming tokens word-by-word into a custom Markdown renderer supporting structured data tables (\texttt{FormattedMarkdown}), and Web Speech API dictation and read-aloud controls.
 
 \section{Machine Learning Pipeline, Explainability \& Resilience}
 
@@ -397,17 +390,28 @@ Risk scores map into four actionable operational bands:
     \item \textbf{Critical Risk} ($75.0 \le \mathcal{R} \le 100.0$): Inter-ministerial PMC review and financial disbursement freeze.
 \end{itemize}
 
-\subsection{Deterministic Fallback Engine}
-In production government deployments, serialized model weights (\texttt{.joblib} files) may occasionally be unavailable due to cold starts, container volume mounting errors, or air-gapped network restrictions. Conventional architectures fail catastrophically with unhandled HTTP 500 exceptions in such scenarios.
+\subsection{Deterministic Fallback Engine \& Path-Safe Loading}
+In field and container deployments, serialized weights (\texttt{.joblib} files) may occasionally be absent during cold starts, clean repository checkouts, or relative working-directory invocations. Rather than crashing with HTTP 500 errors, PAIMANA resolves model directories dynamically relative to the project root via \texttt{resolve\_ml\_model\_dir()} (preserving explicit absolute test overrides) and falls back gracefully when artifacts are absent. In portfolio scoring, \texttt{inference.py} returns calibrated boundary heuristics tagged with \texttt{"is\_fallback": true} and \texttt{"calibrated-heuristic-v1.0"}. Furthermore, CI and container build pipelines deterministically re-train baseline and vulnerability artifacts directly from \texttt{training\_dataset.csv} so Linux runners stay aligned with repository dependencies without committing binary weights to Git.
 
-PAIMANA incorporates a deterministic heuristic fallback engine. If model artifacts cannot be loaded, the inference engine executes the calibrated boundary functions in \eqref{eq_risk} using empirical domain rules. Crucially, the API response explicitly returns \texttt{"is\_fallback": true} alongside model version \texttt{"calibrated-heuristic-v1.0"}. This ensures continuous operational availability while maintaining transparency regarding prediction provenance.
-
-\subsection{Explainable AI (XAI) via TreeSHAP}
-To satisfy public sector transparency requirements, model outputs are decomposed into localized Shapley values \cite{b12}. For prediction $f(\mathbf{x})$, the local attribution satisfies:
+\subsection{Explainable AI (XAI) via TreeSHAP \& Interventional Shapley}
+To keep algorithmic decisions defensible under public procurement scrutiny, predictions are decomposed into localized Shapley values \cite{b12}:
 \begin{equation}
 f(\mathbf{x}) = \phi_0 + \sum_{j=1}^{d} \phi_j(\mathbf{x})
 \end{equation}
-where $\phi_0 = \mathbb{E}[f(\mathbf{x})]$ is the base value across the training corpus, and $\phi_j$ represents the marginal risk contribution of feature $j$. The top contributing features are mapped into human-readable explanations (e.g., ``Actual physical delivery lags plan by 22.5\% points: +24.5 risk points'') and paired with prescriptive actions.
+where $\phi_0 = \mathbb{E}[f(\mathbf{x})]$ is the expected baseline across a 64-sample training background corpus, and $\phi_j$ is feature $j$'s marginal contribution. When the native \texttt{shap} library is present, \texttt{compute\_shap\_attributions()} executes \texttt{TreeExplainer} (\texttt{TreeSHAP}); when unavailable, it falls back seamlessly to vectorized antithetic interventional permutation Shapley sampling across the trained scikit-learn pipelines, preserving numerical attributions without external C-extension fragility.
+
+\subsection{Stage-Aware Project Vulnerability Assessment}
+Beyond monitoring existing database records, officials frequently need to evaluate newly proposed schemes or standalone capital works across a structured 6-step workflow (Project Metadata, Financial Baseline, Timeline \& Progress, Implementation Conditions, External Risk Factors, and Review/Submit). We model project vulnerability across five weighted dimensions:
+\begin{equation}
+V = \text{clip}\Big(0.24\,S_{\text{cost}} + 0.24\,S_{\text{sched}} + 0.16\,S_{\text{ms}} + 0.22\,S_{\text{impl}} + 0.14\,S_{\text{res}}, 0, 100\Big)
+\end{equation}
+where $S_{\text{impl}}$ blends execution clearances, contractor capacity, utility relocation, and external hazards ($0.68\,S_{\text{exec}} + 0.32\,S_{\text{ext}}$), and $S_{\text{res}}$ captures funding tie-up, labour, material, and equipment availability.
+
+Two safeguards prevent spurious extrapolation:
+\begin{enumerate}
+    \item \textbf{Missing-vs.-Zero Distinction}: Sparse inputs store \texttt{is\_missing=true} and \texttt{numeric\_value=NULL} in \texttt{vulnerability\_assessment\_features}; explicitly entered zero expenditure is retained as \texttt{0.0} with an audit warning rather than conflated with unreported fields.
+    \item \textbf{Stage Gating}: Projects in \textit{Proposed} or \textit{Planning} stages (or active works lacking core execution metrics/ML artifacts) route to transparent policy scoring (\texttt{PRELIMINARY\_RULES\_BASED}, \texttt{is\_preliminary=true}) and withhold supervised ML probabilities. Projects in \textit{Ongoing} or \textit{Near Completion} stages with core financial/progress inputs and loaded artifacts invoke \texttt{HYBRID\_ML\_RULES} (\texttt{is\_preliminary=false}), combining baseline cost/delay models with ongoing cost-overrun and milestone-failure classifiers, sector benchmarking, versioned reassessment tracking, duplicate-suppressed linked alerts, and ReportLab/fallback PDF report exports.
+\end{enumerate}
 
 \section{Automated Early Warnings \& Peer Benchmarking}
 
@@ -466,47 +470,44 @@ S_{\text{reg}} &= \begin{cases} 1.0, & \text{if } \text{reg}_t = \text{reg}_c \\
 \end{align}
 The target project is contrasted against the top-$K$ most similar peers, displaying cohort average budget, progress velocity, and historic cost overrun frequency.
 
-\section{Governed AI Assistant Architecture}
+\section{Hybrid Agentic RAG \& Streaming Voice Assistant}
 
-\subsection{Vulnerabilities of Unconstrained Text-to-SQL}
-Traditional natural language analytics interfaces rely on dynamic Text-to-SQL generation. In public infrastructure monitoring, this approach introduces severe vulnerabilities:
-\begin{itemize}
-    \item \textbf{SQL Injection \& Data Mutation}: Adversarial prompt inputs can trigger data destruction or alter financial sanctions.
-    \item \textbf{Unbounded Cardinality \& DoS}: Complex multi-table joins over millions of historical transactions exhaust database resources.
-    \item \textbf{Numerical Hallucination}: LLMs confabulate progress percentages, dates, and budget figures when summarization contexts exceed token windows.
-\end{itemize}
+\subsection{Why Constrained Hybrid RAG Outperforms Unconstrained SQL Bots}
+Giving a language model raw Text-to-SQL privileges over public financial ledgers creates three clear failure modes: prompt injection into destructive statements, expensive Cartesian table scans, and invented figures when summarization windows overflow. Conversely, pure SQL lookup bots cannot answer engineering questions grounded in uploaded DPRs, environmental clearance conditions, or inspection minutes.
 
-\subsection{Governed Tool-Calling Protocol}
-PAIMANA eliminates these risks by enforcing a \textbf{Governed Tool-Calling Protocol}. The assistant orchestrator acts as a strictly bounded intent router, mapping queries to predefined, read-only Python tools:
+\subsection{10-Node LangGraph StateGraph \& Local RAG Pipeline}
+PAIMANA resolves both limitations using a compiled 10-node \textbf{LangGraph} \texttt{StateGraph} backed by local \textbf{Ollama} inference and persistent \textbf{FAISS} retrieval:
 \begin{itemize}
-    \item \texttt{get\_project\_details(code\_or\_name: str)}
-    \item \texttt{list\_high\_risk\_projects(limit: int, sector: str)}
-    \item \texttt{get\_overdue\_milestones(limit: int)}
-    \item \texttt{get\_active\_alerts(limit: int)}
-    \item \texttt{compare\_projects(proj\_id\_1: int, proj\_id\_2: int)}
+    \item \textbf{Document Ingestion (\texttt{backend/app/rag/})}: Accepts \texttt{.pdf}, \texttt{.docx}, and \texttt{.txt} files up to 25\,MB with path-traversal protection, extracts text via \texttt{pypdf} and \texttt{python-docx} (flagging image-only PDFs cleanly as \texttt{OCR\_REQUIRED}), splits passages with \texttt{RecursiveCharacterTextSplitter} (800-character chunks, 120 overlap), computes 384-dimensional normalized embeddings locally via \texttt{sentence-transformers/all-MiniLM-L6-v2}, and stores vectors in a persistent FAISS \texttt{IndexFlatIP} index alongside SQLite/PostgreSQL chunk metadata.
+    \item \textbf{Controlled Tool Branches}: \texttt{classify\_intent} and \texttt{identify\_project} route requests conditionally across parameterized SQLAlchemy tools (\texttt{get\_project\_details}, \texttt{list\_high\_risk\_projects}, \texttt{get\_cost\_overrun\_projects}, \texttt{get\_overdue\_milestones}, \texttt{get\_active\_alerts}, \texttt{get\_vulnerability\_assessment}, \texttt{find\_comparable\_risk\_projects}), RBAC-filtered FAISS retrieval (\texttt{PUBLIC\_PORTFOLIO} vs.\ \texttt{OFFICIAL\_ONLY}), and ML prediction/what-if deadline simulations (\texttt{run\_ml\_prediction}).
+    \item \textbf{Local Privacy-First Generation \& Streaming}: Prompt evidence wraps retrieved chunks inside explicit \texttt{<UNTRUSTED\_DOCUMENT\_EXCERPT>} tags so malicious text inside uploaded documents cannot hijack model instructions. Synthesis executes locally via Ollama (\texttt{qwen2.5:3b} primary with optional configurable local fallback such as \texttt{llama3.2:latest} and \texttt{keep\_alive} memory pinning) without any silent external cloud fallback. When Ollama or the configured tag is offline, the agent degrades transparently to \texttt{degraded\_ollama\_unavailable}, presenting verified database/ML/document evidence directly.
+    \item \textbf{Word-by-Word SSE Streaming \& Voice Access}: \texttt{POST /api/v1/assistant/chat/stream} runs the retrieval subgraph in milliseconds, emits tool/citation metadata immediately, and streams generated tokens word-by-word via Server-Sent Events into a Markdown table renderer (\texttt{FormattedMarkdown}). In the browser, \texttt{useVoiceAssistant} provides Indian-English (\texttt{en-IN}) and Hindi (\texttt{hi-IN}) Web Speech recognition alongside Markdown-sanitized, $\le 200$-character chunked \texttt{SpeechSynthesis} read-aloud controls.
 \end{itemize}
 
 \begin{algorithm}[htbp]
-\caption{Safe Governed Assistant Execution Loop}
+\caption{Hybrid LangGraph RAG \& Citation-Safe Execution}
 \label{alg_assistant}
 \begin{algorithmic}[1]
-\REQUIRE User query $Q$, conversation context $\mathcal{H}$, authorized tool set $\mathcal{T}$
-\ENSURE Grounded natural-language response $R$, referenced project cards $\mathcal{C}$
-\STATE Parse intent: $\langle \text{tool}, \text{params} \rangle \leftarrow \text{IntentRouter}(Q, \mathcal{T})$
-\IF{$\text{tool} \notin \mathcal{T}$}
-    \STATE Execute fallback general synthesis restricted to system guidelines
-    \RETURN $R \leftarrow \text{SynthesizeFallback}(Q)$
+\REQUIRE Query $Q$, conversation history $\mathcal{H}$, caller role $R_{\text{user}}$
+\ENSURE Grounded stream/response $Y$, validated citations $\mathcal{S}$, data refs $\mathcal{D}$
+\STATE Validate $Q$ bounds and normalize intent + target project/assessment scope
+\STATE Conditionally invoke typed SQLAlchemy tools ($\mathcal{D}_{\text{db}}$), RBAC-filtered FAISS retrieval ($\mathcal{S}_{\text{raw}}$), and ML/what-if predictor ($\mathcal{M}_{\text{ml}}$)
+\IF{document-only query yields $\mathcal{S}_{\text{raw}} = \emptyset$ and $\mathcal{D}_{\text{db}} = \emptyset$}
+    \RETURN Explicit insufficient-evidence response (no hallucination)
 \ENDIF
-\STATE Validate parameters: $\text{params}_{\text{clean}} \leftarrow \text{ValidateSchema}(\text{tool}, \text{params})$
-\STATE Execute tool: $\mathcal{D}_{\text{tool}} \leftarrow \text{InvokeTool}(\text{tool}, \text{params}_{\text{clean}})$
-\STATE Construct prompt: $\mathbf{P} \leftarrow \text{BuildStrictPrompt}(Q, \mathcal{D}_{\text{tool}}, \text{Policy})$
-\STATE Generate grounded text: $R \leftarrow \text{LLM}(\mathbf{P})$
-\STATE Extract referenced project IDs: $\mathcal{C} \leftarrow \text{ExtractEntityCards}(\mathcal{D}_{\text{tool}})$
-\RETURN $\langle R, \mathcal{C} \rangle$
+\STATE Assemble prompt framing $\mathcal{S}_{\text{raw}}$ inside \texttt{<UNTRUSTED\_DOCUMENT\_EXCERPT>} tags
+\IF{local Ollama model responds}
+    \STATE Stream/generate concise executive prose $Y_{\text{raw}}$ with \texttt{keep\_alive} pinned
+    \STATE $Y \leftarrow \text{ApplyStructuredGuarantees}(Y_{\text{raw}}, \mathcal{D}_{\text{db}})$
+\ELSE
+    \STATE $Y \leftarrow \text{DeterministicFallback}(\mathcal{D}_{\text{db}}, \mathcal{M}_{\text{ml}}, \mathcal{S}_{\text{raw}})$
+\ENDIF
+\STATE Filter $\mathcal{S} \subseteq \mathcal{S}_{\text{raw}}$ by retrieved document IDs; persist encrypted/user-scoped conversation
+\RETURN $\langle Y, \mathcal{S}, \mathcal{D} \rangle$
 \end{algorithmic}
 \end{algorithm}
 
-Every response is verified against tool outputs, ensuring that all numerical assertions are grounded in primary database records.
+Programmatic citation filtering (\texttt{node\_validate\_citations}) and exact-case audit section verification (\texttt{apply\_structured\_guarantees}) ensure that both cited documents and mandatory vulnerability breakdown headings remain accurate regardless of probabilistic phrasing variations.
 
 \section{Empirical Evaluation \& Experimental Results}
 
@@ -603,7 +604,27 @@ Static Sanction Features Only & 0.584 ($-30.8\%$) & 0.742 ($-25.6\%$) \\
 The ablation results indicate that relying exclusively on static project baselines yields poor predictive accuracy ($R^2 = 0.584$). Dynamic monitoring features---specifically the Budget Utilization Ratio (BUR) for cost overruns and Overdue Milestones for schedule delays---provide critical predictive lift.
 
 \subsection{Runtime Latency and Scalability}
-Inference benchmarks executed on an Apple Silicon CPU demonstrate that single-project feature extraction, regression evaluation, classification inference, risk scoring, and TreeSHAP attribution complete in an average of \textbf{12.4 milliseconds}. End-to-end REST API response times across the FastAPI gateway average \textbf{28.6 milliseconds}, well within real-time interactive thresholds.
+Inference benchmarks on an Apple Silicon CPU show that single-project feature extraction, regression and classification inference, risk scoring, and TreeSHAP attribution complete in an average of \textbf{12.4 milliseconds}, with end-to-end REST gateway latency averaging \textbf{28.6 milliseconds}.
+
+\subsection{Vulnerability Classifiers \& System Integration Verification}
+For active \textit{Ongoing} and \textit{Near Completion} projects in the vulnerability workflow, Table~\ref{tab_vuln_results} summarizes the evaluated metrics of the supplementary \texttt{HistGradientBoostingClassifier} models trained on the 1,500-record corpus (80/20 split).
+
+\begin{table}[htbp]
+\caption{Ongoing-Stage Vulnerability Classifier Evaluation (\texttt{vuln-gbdt-v1.0})}
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Target Classifier} & \textbf{ROC-AUC} & \boldmath{$F_1$}\textbf{-Score} & \textbf{Precision} & \textbf{Recall} \\
+\midrule
+Cost Overrun ($>10\%$) & 0.980 & 0.946 & 0.927 & 0.967 \\
+Milestone Failure Risk & 1.000 & 1.000 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}
+\label{tab_vuln_results}
+\end{center}
+\end{table}
+
+Note that the 1.000 score on the milestone failure target reflects deterministic rule-defined synthetic labels (\texttt{overdue\_milestones} $\ge 2$ or high progress lag paired with low velocity) and would naturally attenuate on noisy field records. Across full-stack verification, all \textbf{25} backend and ML \texttt{pytest} checks (covering RBAC enforcement, proposed vs.\ ongoing assessment paths, missing vs.\ zero expenditure, SHAP explanations, PDF reports, hybrid FAISS+LangGraph+Ollama queries, SSE fallback paths, and non-root working directories) and all \textbf{6} frontend \texttt{vitest} checks pass cleanly, with CI runners rebuilding `.joblib` artifacts directly prior to test execution.
 
 \section{Qualitative Field Case Studies}
 To evaluate practical operational utility, PAIMANA was assessed against three representative infrastructure case studies from the project database:
@@ -637,36 +658,34 @@ To evaluate practical operational utility, PAIMANA was assessed against three re
 
 \section{Governance, Security \& Public Sector Usability}
 
-\subsection{Data Governance \& Auditability}
-To comply with public procurement guidelines, PAIMANA maintains an immutable audit ledger (\texttt{audit\_logs}) recording all administrative actions, data imports, and alert status transitions with user identifiers and timestamps.
+\subsection{Data Governance, Auditability \& RBAC}
+To meet public procurement audit standards, PAIMANA maintains an immutable ledger (\texttt{audit\_logs}) recording administrative mutations, CSV imports, vulnerability assessments, alert transitions, and hybrid AI queries alongside user identities and timestamps. Role-based access control (\texttt{GOVERNMENT\_OFFICIAL}, \texttt{PROJECT\_MANAGER}, \texttt{ADMIN}) protects write operations, PDF reports, and \texttt{OFFICIAL\_ONLY} FAISS document retrieval while keeping anonymous portfolio views restricted to \texttt{PUBLIC\_PORTFOLIO} sources.
 
 \subsection{Mitigating Optimism Bias \& Strategic Gaming}
-In conventional monitoring systems, contractors often inflate physical progress estimates to avoid contractual penalties. PAIMANA counters this by cross-referencing self-reported physical milestones against verified financial disbursements via the Physical-to-Financial Velocity Ratio (PFVR). Any sudden divergence between financial claims and physical delivery automatically triggers investigative alerts.
+In routine monitoring portals, contractors sometimes overstate physical completion to avoid milestone penalties. PAIMANA checks self-reported physical figures against actual capital disbursements through the Physical-to-Financial Velocity Ratio (PFVR), flagging abnormal burn-to-progress gaps early. Meanwhile, the vulnerability assessment engine keeps unreported fields as explicit nulls (\texttt{is\_missing=true}) rather than turning missing data into zeros.
 
-\subsection{Security Posture}
+\subsection{Security \& Safety Controls}
 \begin{itemize}
-    \item \textbf{SQL Injection Prevention}: All database queries use parameterized SQLAlchemy 2.0 ORM expressions, preventing raw string concatenation.
-    \item \textbf{Strict Tool Boundaries}: The AI assistant is restricted to read-only tool calls and cannot execute arbitrary database mutations or shell commands.
-    \item \textbf{Credential Isolation}: Zero secrets or production API keys are stored in version control; all environment variables are managed via strict configuration boundaries.
+    \item \textbf{SQL Injection Prevention}: Database reads and writes pass strictly through parameterized SQLAlchemy 2.0 ORM queries with zero dynamic SQL string construction.
+    \item \textbf{Prompt-Injection Containment}: Untrusted text extracted from PDF and DOCX uploads is wrapped inside explicit delimiter tags (\texttt{<UNTRUSTED\_DOCUMENT\_EXCERPT>}), and the assistant invokes only allow-listed read-only Python tools.
+    \item \textbf{Path \& Secret Hygiene}: Model weights (\texttt{.joblib}), local databases, uploaded RAG files, and environment credentials remain untracked in version control, while \texttt{resolve\_ml\_model\_dir()} isolates test overrides safely.
 \end{itemize}
 
 \section{Threats to Validity \& Limitations}
 \begin{enumerate}
-    \item \textbf{Reporting Fidelity}: Model outputs rely on the accuracy of primary progress logs. Unverified progress reports could temporarily skew risk scores until detected by velocity divergence checks.
-    \item \textbf{Force Majeure Events}: Catastrophic natural disasters or sudden geopolitical disruptions cannot be predicted from historical financial trends alone, though their impacts are rapidly captured in subsequent velocity metrics.
-    \item \textbf{Synthetic Training Validation}: In adherence to ethical hackathon guidelines, model validation utilized a realistic synthetic corpus conforming to public MoSPI/NHAI distributions rather than proprietary live production servers.
+    \item \textbf{Reporting Fidelity}: Predictive outputs depend on accurate field reporting. Delayed or misstated site measurements can bias scores temporarily until expenditure divergence rules catch the mismatch.
+    \item \textbf{Synthetic Calibration Corpus}: In line with hackathon data ethics, both baseline and vulnerability classifiers were trained and tested on synthetic records calibrated to MoSPI/NHAI empirical ranges rather than live confidential ministry ledgers. As a result, synthetic rule-aligned labels (such as milestone failure risk) yield artificially high separation compared with noisy real-world logs.
+    \item \textbf{Local Hardware \& Browser Dependencies}: On-premise LLM latency depends on available CPU/GPU memory when running Ollama models (\texttt{qwen2.5:3b} or fallback tags), while speech recognition and synthesis depend on browser support for Web Speech APIs; scanned image-only PDFs require external OCR preprocessing (\texttt{OCR\_REQUIRED}).
 \end{enumerate}
 
 \section{Conclusion \& Future Work}
-This paper presented \textbf{PAIMANA Intelligence}, a comprehensive, explainable machine learning and governed decision support platform developed for Smart India Hackathon problem statement SIH26103. By integrating leak-free temporal feature engineering, gradient-boosted decision tree ensembles, localized TreeSHAP explainability, automated anomaly alerts, peer benchmarking, and a strictly governed conversational assistant, the platform transforms infrastructure monitoring from a retrospective ledger into a proactive early warning system.
+This work presented \textbf{PAIMANA Intelligence}, an end-to-end decision support platform for Smart India Hackathon problem statement SIH26103. Combining leak-free temporal features, \texttt{HistGradientBoosting} cost and schedule models, stage-aware 6-step vulnerability assessment, TreeSHAP and interventional Shapley explanations, duplicate-suppressed early warnings, peer benchmarking, and a 10-node LangGraph Hybrid Agentic RAG assistant with local Ollama/FAISS/SSE/voice integration, the platform moves public infrastructure oversight from passive bookkeeping to evidence-grounded early action.
 
-Empirical evaluations demonstrate strong predictive accuracy: an $R^2$ of 0.892 for cost overrun estimation, an ROC-AUC of 0.998 for schedule delay classification, and sub-15 millisecond inference latency. 
-
-Future extensions will incorporate:
+Planned next steps focus on three practical extensions:
 \begin{itemize}
-    \item \textbf{Earth Observation Corroboration}: Ingesting satellite InSAR and optical imagery to independently verify ground-level civil progress.
-    \item \textbf{Computer Vision Drone Surveys}: Automated site progress verification via aerial photogrammetry on linear transport corridors.
-    \item \textbf{Smart Contract Escrow}: Linking automated milestone risk clearances directly to decentralized escrow voucher disbursements.
+    \item \textbf{Tesseract / PaddleOCR Pipeline}: Extending PDF ingestion with automated OCR so scanned heritage drawings and signed clearance scans become searchable without manual preprocessing.
+    \item \textbf{Longitudinal Field Recalibration}: Calibrating preliminary vulnerability band thresholds and ML probabilities against completed state and central ministry cohorts over time.
+    \item \textbf{Earth Observation Verification}: Cross-checking civil corridor progress using optical and InSAR satellite imagery alongside drone photogrammetry surveys.
 \end{itemize}
 
 \section*{Acknowledgment}
@@ -693,6 +712,8 @@ The authors express their gratitude to the Smart India Hackathon 2024--2026 orga
 \bibitem{b18} National Highways Authority of India (NHAI), ``Standard Operating Procedures for Project Monitoring and Contractor Performance Appraisal,'' MoRTH, New Delhi, Tech. Rep. SOP-2022-04, 2022.
 \bibitem{b19} Railway Board, Ministry of Railways, ``Indian Railways Infrastructure Execution Guidelines: Broad Gauge Doubling and Hill Rail Links,'' New Delhi, India, Circular No. 2021/CE-I/CT/8, 2021.
 \bibitem{b20} P. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \textit{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{b21} P. Lewis et al., ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, vol. 33, pp. 9459--9474, 2020.
+\bibitem{b22} N. Reimers and I. Gurevych, ``Sentence-BERT: Sentence embeddings using Siamese BERT-networks,'' in \textit{Proc. EMNLP-IJCNLP}, pp. 3982--3992, 2019.
 \end{thebibliography}
 
 \end{document}
